@@ -125,6 +125,9 @@ svg { display: block; }
 
 /* flashcards */
 .fc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fc-left { display: inline-flex; align-items: center; gap: 12px; }
+.snd { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; }
+.snd.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .link { border: 0; background: transparent; text-decoration: underline; color: var(--muted); min-height: 44px; font-size: 15px; padding: 0 4px; }
 .flash { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 330px; cursor: pointer; }
 .flash.front { justify-content: center; }
@@ -237,8 +240,9 @@ var PHOTOS = {};
 var byId = {}; CARDS.forEach(function (c) { byId[c.id] = c; });
 var lang = ((navigator.language || 'en').toLowerCase().indexOf('es') === 0) ? 'es' : 'en';
 var prog = {};
-try { var s0 = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s0) { if (s0.lang) lang = s0.lang; if (s0.prog) prog = s0.prog; } } catch (e) {}
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ lang: lang, prog: prog })); } catch (e) {} }
+var sound = true; // flashcards read the answer aloud when flipped
+try { var s0 = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s0) { if (s0.lang) lang = s0.lang; if (s0.prog) prog = s0.prog; if (s0.sound === false) sound = false; } } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ lang: lang, prog: prog, sound: sound })); } catch (e) {} }
 
 var T = {
   appName: ['Field Basics', 'Lo básico del campo'],
@@ -257,6 +261,8 @@ var T = {
   stLearned: ['Learned', 'Aprendida'], stLearning: ['Still learning', 'Aprendiendo'],
   markL: ['Mark as learned', 'Marcar como aprendida'], markU: ['Mark as not learned', 'Marcar como pendiente'],
   fcHint: ['Tap to flip. Swipe right if you know it, left if you do not.', 'Toca para voltear. Desliza a la derecha si te la sabes, a la izquierda si no.'],
+  soundOn: ['Reading answers aloud. Tap to turn off.', 'Leyendo las respuestas en voz alta. Toca para apagar.'], soundOff: ['Sound is off. Tap to read answers aloud.', 'Sonido apagado. Toca para leer las respuestas en voz alta.'],
+  hearHint: ['Reads the name and what it does.', 'Lee el nombre y qué hace.'],
   swCards: ['Swipe left or right to change cards', 'Desliza a los lados para cambiar de tarjeta'], swNext: ['or swipe left', 'o desliza a la izquierda'],
   fcAgain: ['Still learning', 'Todavía no'], fcKnow: ['I know it', 'Ya me la sé'],
   fcSideN: ['Show the name first', 'Mostrar el nombre primero'], fcSideP: ['Show the picture first', 'Mostrar la imagen primero'],
@@ -296,6 +302,7 @@ var IC = {
   back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   go: '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   ok: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  mute: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
   say: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
 };
 
@@ -324,16 +331,57 @@ var canSay = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in win
 function sayBtns(c) {
   if (!canSay) return '';
   return '<div class="says"><button type="button" class="say" data-act="say" data-id="' + c.id + '" data-l="en">' + IC.say + 'English</button>' +
-    '<button type="button" class="say" data-act="say" data-id="' + c.id + '" data-l="es">' + IC.say + 'Español</button></div>';
+    '<button type="button" class="say" data-act="say" data-id="' + c.id + '" data-l="es">' + IC.say + 'Español</button></div>' +
+    '<p class="hint" style="font-size:14.5px">' + t('hearHint') + '</p>';
 }
-function speak(c, l) {
+// Reading aloud: the name, then what it does (and the memory tip), in English or Spanish.
+function sayFix(txt, l) {
+  var es = l === 'es';
+  return txt
+    .replace(/OS&Y/g, es ? 'O S Y' : 'O S and Y')
+    .replace(/\b(PIV|FDC|FACP|PRV|PSI|GPM|AHJ|LAFD|NFPA)\b/g, function (m) { return m.split('').join(' '); })
+    .replace(/2½/g, es ? 'dos y media' : 'two and a half')
+    .replace(/°F/g, es ? ' grados Fahrenheit' : ' degrees Fahrenheit')
+    .replace(/\s=\s/g, es ? ' significa ' : ' means ')
+    .replace(/\s*\(dB\)/g, '')
+    .replace(/&/g, es ? ' y ' : ' and ')
+    .replace(/[“”"]/g, '');
+}
+function sayParts(c, l) {
+  var i = l === 'en' ? 0 : 1, name = c.n[i];
+  name = l === 'es' ? name.replace(/\s*\([^)]*\)/g, '') : name.replace(/\s*\(([^)]*)\)/g, ', $1');
+  var body = (c.x ? c.x[i] + '. ' : '') + c.d[i] + (c.m ? ' ' + T.remember[i] + ': ' + c.m[i] : '');
+  body = body.replace(/\s*\(([^)]*)\)/g, ', $1,').replace(/,\s*([.;:!?])/g, '$1');
+  return [sayFix(name, l), sayFix(body, l)];
+}
+function pickVoice(l) {
   try {
-    var txt = c.n[l === 'en' ? 0 : 1];
-    if (l === 'es') txt = txt.replace(/\s*\([^)]*\)/g, ''); else txt = txt.replace(/&/g, ' and ');
-    var u = new SpeechSynthesisUtterance(txt); u.lang = l === 'es' ? 'es-MX' : 'en-US'; u.rate = 0.9;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    var vs = speechSynthesis.getVoices() || [], want = l === 'es' ? ['es-MX', 'es-US', 'es-419', 'es'] : ['en-US', 'en'];
+    for (var w = 0; w < want.length; w++) for (var k = 0; k < vs.length; k++) {
+      if ((vs[k].lang || '').replace('_', '-').toLowerCase().indexOf(want[w].toLowerCase()) === 0) return vs[k];
+    }
+  } catch (e) {}
+  return null;
+}
+var saying = null; // "cardId|lang" while a card is being read
+function stopSay() { saying = null; try { if (canSay && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); } catch (e) {} }
+function speak(c, l) {
+  if (!canSay) return;
+  try {
+    var key = c.id + '|' + l;
+    if (saying === key && (speechSynthesis.speaking || speechSynthesis.pending)) { stopSay(); return; } // second tap stops it
+    stopSay(); saying = key;
+    var parts = sayParts(c, l), v = pickVoice(l);
+    parts.forEach(function (txt, n) {
+      var u = new SpeechSynthesisUtterance(txt);
+      u.lang = v ? v.lang : (l === 'es' ? 'es-MX' : 'en-US'); if (v) u.voice = v;
+      u.rate = n === 0 ? 0.85 : 0.95;
+      if (n === parts.length - 1) u.onend = u.onerror = function () { if (saying === key) saying = null; };
+      speechSynthesis.speak(u);
+    });
   } catch (e) {}
 }
+try { if (canSay) speechSynthesis.getVoices(); } catch (e) {} // some phones only load their voices after the first ask
 
 var app = document.getElementById('app'), sheet = document.getElementById('sheet');
 var S = { render: function () {} };
@@ -446,7 +494,9 @@ function fcHTML() {
   } else {
     card = '<div class="small">' + pic(c, true) + '</div>' + backHTML(c);
   }
-  return '<div class="fc-top"><span>' + (f.done + 1) + ' / ' + f.total + '</span><button type="button" class="link" data-act="fc-side">' + t(f.nameFirst ? 'fcSideP' : 'fcSideN') + '</button></div>' +
+  return '<div class="fc-top"><span class="fc-left"><span>' + (f.done + 1) + ' / ' + f.total + '</span>' +
+      (canSay ? '<button type="button" class="snd' + (sound ? ' on' : '') + '" data-act="fc-sound" aria-pressed="' + sound + '" aria-label="' + esc(t(sound ? 'soundOn' : 'soundOff')) + '" title="' + esc(t(sound ? 'soundOn' : 'soundOff')) + '">' + (sound ? IC.say : IC.mute) + '</button>' : '') +
+      '</span><button type="button" class="link" data-act="fc-side">' + t(f.nameFirst ? 'fcSideP' : 'fcSideN') + '</button></div>' +
     '<div class="flash ' + (f.flipped ? 'back-side' : 'front') + '" role="button" tabindex="0" data-act="fc-flip" data-swipe="flash">' +
       '<span class="sw-lab sw-know" aria-hidden="true">' + t('fcKnow') + '</span><span class="sw-lab sw-again" aria-hidden="true">' + t('fcAgain') + '</span>' + card + '</div>' +
     (f.flipped ? sayBtns(c) + '<div class="pair"><button type="button" class="btn-2" data-act="fc-again">' + t('fcAgain') + '</button><button type="button" class="btn-2 btn-ok" data-act="fc-know">' + t('fcKnow') + '</button></div>' : '');
@@ -542,7 +592,7 @@ function mtCheck() {
 
 /* ---------- detail sheet ---------- */
 function openSheet(list, i) { D = { list: list, i: i }; rSheet(); sheet.hidden = false; sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; var b = sheet.querySelector('[data-act="sh-close"]'); if (b) b.focus(); }
-function closeSheet() { D = null; sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; try { speechSynthesis.cancel(); } catch (e) {} S.render(); }
+function closeSheet() { D = null; sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; stopSay(); S.render(); }
 function rSheet() {
   var c = D.list[D.i], n = D.list.length;
   sheet.setAttribute('aria-label', L(c.n));
@@ -559,6 +609,7 @@ function rSheet() {
 /* ---------- events ---------- */
 function act(a, el) {
   var id = el.getAttribute('data-id'), c = id ? byId[id] : null, f = S.fc, z = S.qz, m = S.mt;
+  if (a !== 'say' && a !== 'lang') stopSay(); // moving on stops the voice
   switch (a) {
     case 'lang': lang = el.getAttribute('data-l'); document.documentElement.lang = lang; save(); S.render(); if (D) rSheet(); break;
     case 'say': speak(c, el.getAttribute('data-l')); break;
@@ -574,7 +625,8 @@ function act(a, el) {
     case 'sh-prev': D.i = (D.i - 1 + D.list.length) % D.list.length; rSheet(); sheet.scrollTop = 0; break;
     case 'sh-next': D.i = (D.i + 1) % D.list.length; rSheet(); sheet.scrollTop = 0; break;
     case 'sh-mark': var dc = D.list[D.i]; setBox(dc, learned(dc) ? 0 : 2); rSheet(); break;
-    case 'fc-flip': f.flipped = !f.flipped; S.render(); break;
+    case 'fc-flip': f.flipped = !f.flipped; S.render(); if (f.flipped && sound && f.queue.length) speak(f.queue[0], lang); break;
+    case 'fc-sound': sound = !sound; save(); S.render(); if (sound && f.flipped && f.queue.length) speak(f.queue[0], lang); break;
     case 'fc-side': f.nameFirst = !f.nameFirst; f.flipped = false; S.render(); break;
     case 'fc-know': var k = f.queue.shift(); if (!f.seen[k.id]) f.first++; setBox(k, box(k) + 1); f.done++; f.flipped = false; S.render(); break;
     case 'fc-again': var g = f.queue.shift(); f.seen[g.id] = 1; setBox(g, 0); f.queue.push(g); f.flipped = false; S.render(); break;
@@ -657,7 +709,7 @@ document.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q
 
 function route() {
   if (D) { D = null; sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; }
-  try { speechSynthesis.cancel(); } catch (e) {}
+  stopSay();
   var h = (location.hash || '').slice(1);
   window.scrollTo(0, 0);
   if (h === 'mix') return vMix();
