@@ -53,7 +53,7 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
 h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input { font: inherit; color: inherit; }
@@ -183,6 +183,24 @@ svg { display: block; }
 .m.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
 .m.done { border-color: var(--ok); background: var(--ok-soft); opacity: .7; }
 .m.bad { border-color: var(--red-text); background: var(--red-soft); }
+
+/* swipe */
+[data-swipe] { touch-action: pan-y; }
+.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.flash { position: relative; }
+.sw-lab { position: absolute; top: 14px; z-index: 2; opacity: 0; pointer-events: none; border-radius: 8px; padding: 4px 12px; font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+.sw-know { left: 14px; background: #1B7F47; transform: rotate(-8deg); }
+.sw-again { right: 14px; background: #B81D2A; transform: rotate(8deg); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.hint.center { text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .pop { animation: pop .18s ease-out; }
+  .from-r { animation: fromR .18s ease-out; }
+  .from-l { animation: fromL .18s ease-out; }
+}
+@keyframes pop { from { opacity: 0; transform: scale(.96); } }
+@keyframes fromR { from { opacity: 0; transform: translateX(40px); } }
+@keyframes fromL { from { opacity: 0; transform: translateX(-40px); } }
 
 /* install card (web app only) */
 .inst { background: var(--surface); border: 1.5px solid var(--red-text); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -772,7 +790,8 @@ var T = {
   close: ['Close', 'Cerrar'], prev: ['Previous', 'Anterior'], next: ['Next', 'Siguiente'],
   stLearned: ['Learned', 'Aprendida'], stLearning: ['Still learning', 'Aprendiendo'],
   markL: ['Mark as learned', 'Marcar como aprendida'], markU: ['Mark as not learned', 'Marcar como pendiente'],
-  fcHint: ['Tap the card to see the answer', 'Toca la tarjeta para ver la respuesta'],
+  fcHint: ['Tap to flip. Swipe right if you know it, left if you do not.', 'Toca para voltear. Desliza a la derecha si te la sabes, a la izquierda si no.'],
+  swCards: ['Swipe left or right to change cards', 'Desliza a los lados para cambiar de tarjeta'], swNext: ['or swipe left', 'o desliza a la izquierda'],
   fcAgain: ['Still learning', 'Todavía no'], fcKnow: ['I know it', 'Ya me la sé'],
   fcSideN: ['Show the name first', 'Mostrar el nombre primero'], fcSideP: ['Show the picture first', 'Mostrar la imagen primero'],
   fcDone: ['Deck finished', 'Terminaste el mazo'], fcDoneMsg: ['You knew {a} of {b} on the first try.', 'Supiste {a} de {b} al primer intento.'],
@@ -817,7 +836,7 @@ var IC = {
 function pic(c, quiet) {
   var lab = quiet ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(L(c.n)) + '"';
   var inner;
-  if (PHOTOS[c.id]) inner = '<img src="' + esc(PHOTOS[c.id]) + '" alt="' + (quiet ? '' : esc(L(c.n))) + '">';
+  if (PHOTOS[c.id]) inner = '<img draggable="false" src="' + esc(PHOTOS[c.id]) + '" alt="' + (quiet ? '' : esc(L(c.n))) + '">';
   else if (c.ab) {
     var n = c.ab.length, fs = n <= 4 ? 60 : n <= 6 ? 46 : n <= 8 ? 36 : 27;
     inner = '<svg class="pic" viewBox="0 0 200 150" ' + lab + '><rect class="tb" x="12" y="22" width="176" height="106" rx="10"/><rect class="tl" x="30" y="106" width="140" height="5"/><text class="tt" x="100" y="' + Math.round(70 + fs * 0.33) + '" text-anchor="middle" font-size="' + fs + '">' + esc(c.ab) + '</text></svg>';
@@ -962,7 +981,8 @@ function fcHTML() {
     card = '<div class="small">' + pic(c, true) + '</div>' + backHTML(c);
   }
   return '<div class="fc-top"><span>' + (f.done + 1) + ' / ' + f.total + '</span><button type="button" class="link" data-act="fc-side">' + t(f.nameFirst ? 'fcSideP' : 'fcSideN') + '</button></div>' +
-    '<div class="flash ' + (f.flipped ? 'back-side' : 'front') + '" role="button" tabindex="0" data-act="fc-flip">' + card + '</div>' +
+    '<div class="flash ' + (f.flipped ? 'back-side' : 'front') + '" role="button" tabindex="0" data-act="fc-flip" data-swipe="flash">' +
+      '<span class="sw-lab sw-know" aria-hidden="true">' + t('fcKnow') + '</span><span class="sw-lab sw-again" aria-hidden="true">' + t('fcAgain') + '</span>' + card + '</div>' +
     (f.flipped ? sayBtns(c) + '<div class="pair"><button type="button" class="btn-2" data-act="fc-again">' + t('fcAgain') + '</button><button type="button" class="btn-2 btn-ok" data-act="fc-know">' + t('fcKnow') + '</button></div>' : '');
 }
 
@@ -1001,10 +1021,10 @@ function qzHTML() {
     return '<button type="button" class="opt' + cls + '" data-act="qz-pick" data-id="' + o.id + '"' + (a ? ' disabled' : '') + (q.type === 'n2p' ? ' aria-label="' + (a ? esc(L(o.n)) : '?') + '"' : '') + '>' + inner + '</button>';
   }).join('');
   var ok = a === c.id;
-  return '<p class="q-count">' + t('qOf', z.i + 1, z.qs.length) + '</p><h2 class="q-prompt">' + prompt + '</h2>' + body +
+  return '<div class="stack"' + (a ? ' data-swipe="quiz"' : '') + '><p class="q-count">' + t('qOf', z.i + 1, z.qs.length) + '</p><h2 class="q-prompt">' + prompt + '</h2>' + body +
     '<div class="opts' + (q.type === 'n2p' ? ' pics' : '') + '">' + opts + '</div>' +
     (a ? '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="fb"><b>' + t(ok ? 'right' : 'wrong') + '</b>' + esc(L(c.n)) + (c.x ? ': ' + esc(L(c.x)) + '. ' : '. ') + esc(L(c.d)) + '</div>' +
-      '<button type="button" class="btn-main" data-act="qz-next">' + (z.i === z.qs.length - 1 ? t('seeScore') : t('next')) + '</button>' : '');
+      '<button type="button" class="btn-main" data-act="qz-next">' + (z.i === z.qs.length - 1 ? t('seeScore') : t('next')) + '</button><p class="hint center">' + t('swNext') + '</p>' : '') + '</div>';
 }
 function vMix() { S = { mix: true, render: rMix }; qzStart(CARDS); rMix(); }
 function rMix() {
@@ -1060,13 +1080,13 @@ function closeSheet() { D = null; sheet.hidden = true; sheet.innerHTML = ''; doc
 function rSheet() {
   var c = D.list[D.i], n = D.list.length;
   sheet.setAttribute('aria-label', L(c.n));
-  sheet.innerHTML = '<div class="sheet-in"><div class="sheet-bar"><button type="button" class="back" style="border:0;background:transparent" data-act="sh-close">' + IC.back + t('close') + '</button><span>' + (D.i + 1) + ' / ' + n + '</span></div>' +
+  sheet.innerHTML = '<div class="sheet-in"' + (n > 1 ? ' data-swipe="sheet"' : '') + '><div class="sheet-bar"><button type="button" class="back" style="border:0;background:transparent" data-act="sh-close">' + IC.back + t('close') + '</button><span>' + (D.i + 1) + ' / ' + n + '</span></div>' +
     pic(c) +
     '<div class="body"><h2 class="name">' + esc(L(c.n)) + '</h2>' + otherName(c) + sayBtns(c) + '</div>' +
     '<div class="body"><h3>' + t(c.x ? 'means' : 'does') + '</h3>' + (c.x ? '<p class="short">' + esc(L(c.x)) + '</p>' : '') + '<p>' + esc(L(c.d)) + '</p>' + tip(c) + '</div>' +
     '<div class="state"><span class="pill' + (learned(c) ? ' ok' : '') + '">' + (learned(c) ? IC.ok + t('stLearned') : t('stLearning')) + '</span>' +
     '<button type="button" class="link" data-act="sh-mark">' + t(learned(c) ? 'markU' : 'markL') + '</button></div>' +
-    (n > 1 ? '<div class="pair"><button type="button" class="btn-2" data-act="sh-prev">' + t('prev') + '</button><button type="button" class="btn-2" data-act="sh-next">' + t('next') + '</button></div>' : '') +
+    (n > 1 ? '<div class="pair"><button type="button" class="btn-2" data-act="sh-prev">' + t('prev') + '</button><button type="button" class="btn-2" data-act="sh-next">' + t('next') + '</button></div><p class="hint center">' + t('swCards') + '</p>' : '') +
     '</div>';
 }
 
@@ -1106,6 +1126,58 @@ function act(a, el) {
     case 'mt-restart': mtStart(); S.render(); break;
   }
 }
+/* ---------- swipe ---------- */
+// flash: right = I know it, left = still learning. sheet: left = next card, right = previous.
+// quiz (after answering): left = next question.
+var sw = null, swipedAt = 0;
+var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+function swLabels(el, dx) {
+  var k = el.querySelector('.sw-know'), a = el.querySelector('.sw-again'), o = Math.min(1, Math.abs(dx) / 90);
+  if (k) k.style.opacity = dx > 0 ? o : 0; if (a) a.style.opacity = dx < 0 ? o : 0;
+}
+document.addEventListener('pointerdown', function (e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  var el = e.target.closest ? e.target.closest('[data-swipe]') : null; if (!el) return;
+  sw = { el: el, kind: el.getAttribute('data-swipe'), x: e.clientX, y: e.clientY, dx: 0, on: false, id: e.pointerId };
+});
+document.addEventListener('pointermove', function (e) {
+  if (!sw || e.pointerId !== sw.id) return;
+  var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.on) {
+    if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    sw.on = true; sw.el.classList.add('dragging'); try { sw.el.setPointerCapture(sw.id); } catch (x) {}
+  }
+  if (sw.kind === 'quiz' && dx > 0) dx = dx * 0.15;
+  sw.dx = dx;
+  if (sw.kind === 'flash') { sw.el.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)'; swLabels(sw.el, dx); }
+  else sw.el.style.transform = 'translateX(' + dx + 'px)';
+});
+function swEnd(cancel) {
+  if (!sw) return; var s = sw; sw = null; if (!s.on) return;
+  swipedAt = Date.now();
+  var el = s.el, w = el.offsetWidth || 320, dir = s.dx > 0 ? 1 : -1;
+  var go = !cancel && Math.abs(s.dx) > Math.min(110, w * 0.28);
+  el.classList.remove('dragging');
+  if (!go) {
+    el.style.transition = 'transform .18s'; el.style.transform = ''; swLabels(el, 0);
+    setTimeout(function () { el.style.transition = ''; }, 200); return;
+  }
+  function done() {
+    if (s.kind === 'flash') { if (S.fc && S.fc.queue.length) { act(dir > 0 ? 'fc-know' : 'fc-again', document.body); var nf = document.querySelector('.flash'); if (nf) nf.classList.add('pop'); } }
+    else if (s.kind === 'sheet') { if (D) { act(dir < 0 ? 'sh-next' : 'sh-prev', document.body); var ns = sheet.querySelector('.sheet-in'); if (ns) ns.classList.add(dir < 0 ? 'from-r' : 'from-l'); } }
+    else if (s.kind === 'quiz') { if (S.qz && S.qz.ans) act('qz-next', document.body); }
+  }
+  if (calm) return done();
+  el.style.transition = 'transform .16s ease-in, opacity .16s';
+  el.style.transform = 'translateX(' + dir * (w + 60) + 'px)' + (s.kind === 'flash' ? ' rotate(' + dir * 14 + 'deg)' : '');
+  el.style.opacity = '0';
+  setTimeout(done, 160);
+}
+document.addEventListener('pointerup', function (e) { if (sw && e.pointerId === sw.id) swEnd(false); });
+document.addEventListener('pointercancel', function (e) { if (sw && e.pointerId === sw.id) swEnd(true); });
+// a drag must not also count as a tap on whatever was under the finger
+document.addEventListener('click', function (e) { if (Date.now() - swipedAt < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+
 document.addEventListener('click', function (e) {
   var el = e.target.closest ? e.target.closest('[data-act]') : null; if (!el) return;
   if (el.getAttribute('data-act') !== 'reset' && S.resetArmed) S.resetArmed = false;

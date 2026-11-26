@@ -1,5 +1,5 @@
-// ACE Field Basics service worker. Built c8b10692a4f4.
-const SHELL = "ace-basics-c8b10692a4f4";
+// ACE Field Basics service worker. Built d615c0531b36.
+const SHELL = "ace-basics-d615c0531b36";
 const FONTS = "ace-fonts";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/favicon-32.png"];
 
