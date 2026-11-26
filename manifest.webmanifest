@@ -1,0 +1,32 @@
+{
+  "name": "ACE Field Basics",
+  "short_name": "ACE Basics",
+  "description": "ACE Fire LA new-hire training: parts, tools and trade words with pictures, flashcards and quizzes, in English and Spanish.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ECEFF1",
+  "theme_color": "#1B2226",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

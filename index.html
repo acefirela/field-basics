@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACE Field Basics</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191E21" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ACE Basics">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone-width column, same family as ACE Field SOPs. Home is a stack of topics;
+   a topic has four modes (learn, flashcards, quiz, match). Every picture sits on a light placard. */
+:root {
+  --bg: #ECEFF1;        /* galvanized steel grey */
+  --surface: #FFFFFF;
+  --ink: #14181B;
+  --muted: #56616A;
+  --line: #D3D9DD;
+  --red: #B81D2A;       /* riser red: buttons and fills */
+  --on-red: #FFFFFF;
+  --red-text: #B81D2A;
+  --red-soft: #F7E4E5;
+  --ok: #1B7F47;        /* right answer, learned */
+  --ok-soft: #DDF1E5;
+  --tag: #F5C518;       /* tag yellow: memory tips */
+  --tag-ink: #231C00;
+  --placard: #F3F5F6;   /* picture background, stays light in both themes */
+  --font-display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1214; --surface: #191E21; --ink: #EDF0F1; --muted: #9BA6AD; --line: #2B3237;
+    --red: #D7323E; --on-red: #FFFFFF; --red-text: #FF7A82; --red-soft: #33191C;
+    --ok: #4CC47F; --ok-soft: #14301F; --tag: #F5C518; --tag-ink: #231C00; --placard: #E4E8EA;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1214; --surface: #191E21; --ink: #EDF0F1; --muted: #9BA6AD; --line: #2B3237;
+  --red: #D7323E; --on-red: #FFFFFF; --red-text: #FF7A82; --red-soft: #33191C;
+  --ok: #4CC47F; --ok-soft: #14301F; --tag: #F5C518; --tag-ink: #231C00; --placard: #E4E8EA;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--red-text); outline-offset: 2px; }
+svg { display: block; }
+.wrap { max-width: 680px; margin: 0 auto; padding-inline: 16px; }
+
+/* pictures */
+.pic { width: 100%; height: auto; }
+.pic * { stroke: #1B2226; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.pic .a { fill: #C8323C; } .pic .b { fill: #D2A94E; } .pic .c { fill: #C3CBD1; } .pic .d { fill: #3B454C; }
+.pic .e { fill: #FFFFFF; } .pic .f { fill: #58A8DD; } .pic .g { fill: #F5C518; } .pic .i { fill: #35A565; }
+.pic .j { fill: #E4505B; } .pic .o { fill: #EE8A2E; }
+.pic .p { stroke: #C8323C; stroke-width: 3.5; } .pic .q { stroke: #2F8FD0; stroke-width: 3.5; }
+.pic .v { stroke: #FFFFFF; stroke-width: 5; } .pic .z { stroke: #C8323C; stroke-width: 11; } .pic .y { stroke: #EE8A2E; stroke-width: 6; }
+.pic text { stroke: none; font-family: var(--font-display); font-weight: 700; letter-spacing: .02em; }
+.pic .t { fill: #1B2226; } .pic .tw { fill: #FFFFFF; } .pic .tr { fill: #C8323C; }
+.pic .tb { fill: #1B2226; stroke: none; } .pic .tl { fill: #C8323C; stroke: none; } .pic .tt { fill: #FFFFFF; letter-spacing: .04em; }
+.thumb .pic * { stroke-width: 4; } .thumb .pic .tb, .thumb .pic .tl, .thumb .pic text { stroke-width: 0; }
+.placard { background: var(--placard); border-radius: 10px; overflow: hidden; display: grid; place-items: center; }
+.placard img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* language switch */
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 3px; flex: none; }
+.lang button { border: 0; background: transparent; border-radius: 999px; min-width: 46px; min-height: 38px; padding: 0 12px; font-weight: 600; font-size: 15px; color: var(--muted); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* home */
+.home-top { background: var(--surface); border-bottom: 1px solid var(--line); }
+.home-top .wrap { padding-block: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+.mark { width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: var(--on-red); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .03em; }
+.home-top h1 { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1; text-wrap: balance; }
+.lead { color: var(--muted); max-width: 34em; }
+.overall { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.track { flex: 1; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.btn-main { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 0; border-radius: 12px; background: var(--red); color: var(--on-red); font-weight: 600; font-size: 18px; padding: 10px 16px; text-decoration: none; text-align: center; }
+.btn-main:active { filter: brightness(.92); }
+.btn-2 { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--surface); font-weight: 600; font-size: 17px; padding: 8px 14px; text-decoration: none; text-align: center; }
+.draft { border: 1.5px dashed var(--muted); border-radius: 10px; padding: 10px 12px; font-size: 15px; line-height: 1.4; }
+.draft b { font-family: var(--font-display); font-size: 17px; letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
+
+.home-list { padding-block: 18px 40px; display: flex; flex-direction: column; gap: 10px; }
+.search input { width: 100%; min-height: 50px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 0 14px; font-size: 17px; }
+.group { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 10px; text-decoration: none; color: inherit; text-align: left; min-width: 0; }
+.row:active { background: var(--red-soft); }
+.thumb { flex: none; width: 76px; }
+.row .txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.row .ttl { font-weight: 600; font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.meta { color: var(--muted); font-size: 14.5px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.row .track { flex: none; height: 6px; margin-top: 4px; }
+.chev { flex: none; color: var(--muted); }
+.reset { align-self: center; margin-top: 18px; border: 0; background: transparent; color: var(--muted); text-decoration: underline; min-height: 44px; font-size: 15px; }
+
+/* topic */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 8px; }
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 6px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 16px; }
+.topic { padding-block: 18px 40px; display: flex; flex-direction: column; gap: 14px; }
+.topic h1 { font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1.02; text-wrap: balance; }
+.modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.modes a { display: grid; place-items: center; min-height: 44px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--muted); text-align: center; padding: 0 2px; }
+.modes a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+#mode { display: flex; flex-direction: column; gap: 12px; }
+.hint { color: var(--muted); font-size: 15.5px; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile { position: relative; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 10px; text-align: left; min-width: 0; }
+.tile:active { background: var(--red-soft); }
+.tile .nm { font-weight: 600; font-size: 15.5px; line-height: 1.25; padding-inline: 2px; overflow-wrap: anywhere; }
+.badge { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; }
+
+/* flashcards */
+.fc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.link { border: 0; background: transparent; text-decoration: underline; color: var(--muted); min-height: 44px; font-size: 15px; padding: 0 4px; }
+.flash { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 330px; cursor: pointer; }
+.flash.front { justify-content: center; }
+.flash .big-name { font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1.05; text-align: center; text-wrap: balance; }
+.flash .tap { text-align: center; color: var(--muted); font-size: 15px; }
+.flash .small { width: 46%; align-self: center; }
+.name { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.08; text-wrap: balance; }
+.other { color: var(--muted); font-size: 16px; line-height: 1.35; }
+.other b { font-weight: 600; color: var(--ink); }
+.short { font-weight: 600; }
+.tip { background: var(--tag); color: var(--tag-ink); border-radius: 10px; padding: 9px 12px; font-size: 16px; line-height: 1.4; }
+.tip b { font-family: var(--font-display); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; margin-right: 6px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-ok { color: #06170D; } }
+:root[data-theme="dark"] .btn-ok { color: #06170D; }
+.say { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); padding: 0 14px 0 12px; font-weight: 600; font-size: 15px; }
+.says { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* quiz */
+.q-count { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--red-text); font-variant-numeric: tabular-nums; }
+.q-prompt { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; }
+.q-pic { max-width: 340px; width: 100%; align-self: center; }
+.q-text { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 18px; line-height: 1.4; }
+.q-text.term { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.1; text-align: center; }
+.opts { display: grid; gap: 8px; }
+.opts.pics { grid-template-columns: 1fr 1fr; }
+.opt { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 8px 14px; text-align: left; font-weight: 600; font-size: 17px; line-height: 1.3; }
+.opts.pics .opt { padding: 6px; }
+.opt .sub { font-weight: 400; font-size: 14px; color: var(--muted); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--red-text); background: var(--red-soft); }
+.opt.dim { opacity: .55; }
+.opt:disabled { cursor: default; color: var(--ink); }
+.fb { border-radius: 12px; padding: 12px 14px; line-height: 1.4; border-left: 6px solid var(--ok); background: var(--ok-soft); }
+.fb.no { border-left-color: var(--red-text); background: var(--red-soft); }
+.fb b { display: block; font-family: var(--font-display); font-size: 20px; letter-spacing: .03em; }
+.score { font-family: var(--font-display); font-weight: 700; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; }
+.end { display: flex; flex-direction: column; gap: 12px; }
+
+/* match */
+.match { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
+.match .col { display: grid; gap: 8px; grid-auto-rows: 1fr; }
+.m { min-height: 78px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 4px; font-weight: 600; font-size: 15.5px; line-height: 1.25; display: grid; place-items: center; text-align: center; overflow-wrap: anywhere; }
+.m.txt { padding: 6px 10px; }
+.m .placard { width: 100%; max-width: 104px; }
+.m.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.m.done { border-color: var(--ok); background: var(--ok-soft); opacity: .7; }
+.m.bad { border-color: var(--red-text); background: var(--red-soft); }
+
+/* install card (web app only) */
+.inst { background: var(--surface); border: 1.5px solid var(--red-text); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.inst h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.1; }
+.inst p { color: var(--muted); font-size: 15.5px; line-height: 1.4; }
+.inst ol { display: flex; flex-direction: column; gap: 8px; font-size: 16.5px; font-weight: 500; }
+.inst ol li { display: flex; align-items: center; gap: 10px; }
+.inst ol .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.inst ol svg { flex: none; color: var(--red-text); }
+[hidden] { display: none !important; }
+
+/* detail sheet */
+.sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; }
+.sheet-in { max-width: 680px; margin: 0 auto; padding: 0 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+.sheet-bar { position: sticky; top: 0; background: var(--bg); display: flex; align-items: center; justify-content: space-between; padding-block: 8px; font-weight: 600; font-variant-numeric: tabular-nums; z-index: 1; }
+.sheet h3 { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sheet .body { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.state { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 14.5px; background: var(--line); }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+@media (prefers-reduced-motion: no-preference) { .m.bad { animation: shake .3s; } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<script>
+// Drawings, one per card id. viewBox is 0 0 200 150.
+// Fill classes: a red, b brass, c steel, d dark, e white, f blue, g yellow, i green, j bulb red, o orange, h none.
+// Line classes: p red line, q blue line, v white line, z hose, y ladder rail. Text: t ink, tw white, tr red.
+const P = {
+
+/* ---------- sprinkler ---------- */
+pendent: `<rect class="c" x="50" y="8" width="100" height="22" rx="3"/><rect class="b" x="86" y="30" width="28" height="20"/><path class="h" d="M86 50C66 62 68 102 95 112M114 50c20 12 18 52-9 62"/><rect class="j" x="95" y="52" width="10" height="54" rx="5"/><rect class="b" x="91" y="106" width="18" height="12"/><path class="b" d="M58 120h84l-7 10H65z"/><path class="q" d="M52 138l-10 8M148 138l10 8M100 136v10"/>`,
+
+upright: `<rect class="c" x="50" y="120" width="100" height="22" rx="3"/><rect class="b" x="86" y="100" width="28" height="20"/><path class="h" d="M86 100C66 88 68 48 95 38M114 100c20-12 18-52-9-62"/><rect class="j" x="95" y="44" width="10" height="54" rx="5"/><rect class="b" x="91" y="30" width="18" height="12"/><path class="b" d="M56 30q44-26 88 0z"/><path class="q" d="M44 36l-12 12M156 36l12 12"/>`,
+
+sidewall: `<rect class="c" x="16" y="8" width="16" height="134"/><rect class="c" x="32" y="62" width="30" height="26"/><rect class="b" x="62" y="64" width="22" height="22"/><path class="h" d="M84 64c12-18 50-16 62 4M84 86c12 18 50 16 62-4"/><rect class="j" x="88" y="70" width="54" height="10" rx="5"/><rect class="b" x="142" y="66" width="10" height="18"/><rect class="b" x="154" y="54" width="7" height="42"/><path class="b" d="M161 54h24v7h-24z"/><path class="q" d="M170 76l16 4M168 90l14 12M166 104l8 16"/>`,
+
+concealed: `<rect class="c" x="10" y="50" width="180" height="12"/><path class="h" stroke-dasharray="5 5" d="M82 50V18h36v32"/><rect class="j" x="96" y="24" width="8" height="22" rx="4"/><path class="e" d="M56 62h88v7H56z"/><ellipse class="e" cx="100" cy="112" rx="44" ry="20"/><ellipse class="h" cx="100" cy="112" rx="34" ry="14"/>`,
+
+escutcheon: `<rect class="c" x="10" y="24" width="180" height="12"/><path class="g" d="M50 36h100l-16 18H66z"/><rect class="b" x="90" y="54" width="20" height="12"/><path class="h" d="M90 66c-12 8-10 34 6 42M110 66c12 8 10 34-6 42"/><rect class="j" x="97" y="68" width="6" height="36" rx="3"/><path class="b" d="M70 112h60l-5 8H75z"/><path class="p" d="M184 82l-34-34M150 48l4 14M150 48l14 4"/>`,
+
+bulb: `<rect class="e" x="44" y="14" width="30" height="122" rx="15"/><rect class="j" x="50" y="22" width="18" height="106" rx="9"/><circle class="e" cx="59" cy="42" r="6"/><rect class="b" x="100" y="52" width="58" height="20" rx="3"/><rect class="c" x="128" y="72" width="58" height="20" rx="3"/><circle class="e" cx="111" cy="62" r="4"/><circle class="e" cx="175" cy="82" r="4"/><path class="p" stroke-dasharray="4 5" d="M128 72h30"/>`,
+
+riser: `<rect class="c" x="10" y="136" width="180" height="8"/><rect class="a" x="84" y="6" width="26" height="130"/><rect class="a" x="76" y="96" width="42" height="20" rx="3"/><rect class="c" x="94" y="84" width="6" height="12"/><rect class="a" x="80" y="78" width="34" height="7" rx="3"/><path class="h" d="M110 66h14M110 34h14"/><circle class="e" cx="138" cy="66" r="14"/><circle class="e" cx="138" cy="34" r="14"/><path class="p" d="M138 66l7-7M138 34l-7-6"/><rect class="a" x="48" y="42" width="36" height="24" rx="3"/><rect class="c" x="110" y="118" width="46" height="10"/><rect class="c" x="146" y="118" width="10" height="18"/>`,
+
+osy: `<rect class="c" x="12" y="100" width="176" height="26"/><rect class="a" x="62" y="92" width="76" height="42" rx="4"/><rect class="a" x="52" y="88" width="10" height="50"/><rect class="a" x="138" y="88" width="10" height="50"/><path class="a" d="M78 92l8-22h28l8 22z"/><path class="h" d="M84 70V34h32v36"/><rect class="c" x="96" y="8" width="8" height="62"/><path class="h" d="M96 14h8M96 20h8M96 26h8M96 44h8M96 50h8M96 56h8M96 62h8"/><rect class="a" x="58" y="30" width="84" height="9" rx="4"/>`,
+
+butterfly: `<rect class="c" x="12" y="92" width="176" height="32"/><rect class="a" x="84" y="84" width="32" height="48" rx="4"/><rect class="a" x="93" y="62" width="14" height="22"/><rect class="a" x="72" y="34" width="56" height="28" rx="4"/><rect class="g" x="86" y="16" width="28" height="18"/><path class="h" d="M92 25h16"/><rect class="c" x="128" y="45" width="22" height="6"/><ellipse class="e" cx="158" cy="48" rx="8" ry="24"/>`,
+
+check: `<rect class="c" x="8" y="62" width="50" height="30"/><rect class="c" x="142" y="62" width="50" height="30"/><path class="a" d="M54 54h22q24-26 48 0h22v46H54z"/><rect class="e" x="70" y="60" width="60" height="34" rx="4"/><path class="d" d="M84 62l8-2 20 30-8 3z"/><circle class="d" cx="86" cy="62" r="4"/><path class="p" d="M66 126h66M132 126l-11-8M132 126l-11 8"/>`,
+
+gauge: `<rect class="b" x="91" y="118" width="18" height="26"/><circle class="b" cx="100" cy="66" r="58"/><circle class="e" cx="100" cy="66" r="48"/><path class="h" d="M73 93l-5 5M62 66h-7M73 39l-5-5M100 28v-7M127 39l5-5M138 66h7M127 93l5 5"/><path class="p" d="M100 66l24-24"/><circle class="d" cx="100" cy="66" r="5"/><text class="t" x="100" y="100" text-anchor="middle" font-size="15">PSI</text>`,
+
+maindrain: `<rect class="a" x="26" y="6" width="26" height="138"/><rect class="c" x="52" y="60" width="50" height="16"/><rect class="b" x="102" y="52" width="32" height="32" rx="5"/><rect class="c" x="115" y="32" width="6" height="20"/><rect class="a" x="96" y="24" width="44" height="9" rx="4"/><path class="c" d="M134 60h32v58h-16V76h-16z"/><path class="f" d="M150 118h16l6 26h-28z"/>`,
+
+itv: `<rect class="c" x="8" y="56" width="150" height="16"/><rect class="b" x="40" y="50" width="32" height="28" rx="4"/><path class="a" d="M52 50V36h50v9H62v5z"/><rect class="e" x="94" y="46" width="28" height="36" rx="4"/><path class="f" d="M100 60h16v16h-16z"/><path class="c" d="M158 52h14v24h-14z"/><path class="q" d="M178 58l14-8M178 64h16M178 70l14 8"/><text class="t" x="108" y="112" text-anchor="middle" font-size="15">TEST</text>`,
+
+flowswitch: `<rect class="c" x="8" y="84" width="184" height="42"/><rect class="e" x="58" y="89" width="84" height="32"/><path class="h" d="M100 78v12"/><ellipse class="g" cx="100" cy="105" rx="8" ry="14"/><rect class="d" x="80" y="76" width="40" height="8"/><rect class="a" x="70" y="30" width="60" height="46" rx="5"/><path class="h" d="M130 46q26 0 30-34"/><path class="q" d="M18 105h30M48 105l-9-6M48 105l-9 6"/>`,
+
+tamper: `<rect class="c" x="14" y="112" width="130" height="24"/><rect class="a" x="50" y="104" width="58" height="38" rx="4"/><path class="h" d="M64 104V52h30v52"/><rect class="c" x="75" y="12" width="8" height="92"/><rect class="a" x="44" y="36" width="70" height="9" rx="4"/><rect class="g" x="114" y="60" width="48" height="36" rx="5"/><path class="d" d="M114 76H83v6h31z"/><path class="h" d="M162 72q22 0 26-44"/>`,
+
+fdc: `<rect class="a" x="46" y="8" width="108" height="30" rx="4"/><text class="tw" x="100" y="30" text-anchor="middle" font-size="20">FDC</text><rect class="b" x="30" y="52" width="140" height="78" rx="10"/><circle class="b" cx="68" cy="91" r="27"/><circle class="d" cx="68" cy="91" r="15"/><circle class="b" cx="132" cy="91" r="27"/><circle class="d" cx="132" cy="91" r="15"/><path class="b" d="M62 60h12v6H62zM126 60h12v6h-12z"/>`,
+
+piv: `<rect class="c" x="10" y="136" width="180" height="8"/><rect class="a" x="80" y="42" width="40" height="94" rx="3"/><path class="a" d="M74 42h52l-10-16H84z"/><rect class="b" x="93" y="10" width="14" height="16"/><rect class="e" x="85" y="58" width="30" height="16"/><text class="t" x="100" y="70" text-anchor="middle" font-size="10">OPEN</text><path class="h" d="M120 64h10"/><rect class="c" x="130" y="58" width="7" height="60" rx="3"/>`,
+
+bell: `<circle class="a" cx="100" cy="66" r="52"/><circle class="h" cx="100" cy="66" r="38"/><circle class="d" cx="100" cy="66" r="9"/><path class="h" d="M164 44q12 22 0 44M176 34q20 32 0 64M36 44q-12 22 0 44M24 34q-20 32 0 64"/><rect class="e" x="58" y="124" width="84" height="20"/><path class="h" d="M68 134h64"/>`,
+
+cabinet: `<rect class="a" x="26" y="18" width="148" height="114" rx="5"/><rect class="e" x="38" y="30" width="124" height="90"/><path class="h" d="M38 76h124"/><path class="b" d="M52 38h14v9H52zM78 38h14v9H78zM104 38h14v9h-14zM130 38h14v9h-14z"/><path class="p" d="M59 47v16M85 47v16M111 47v16M137 47v16"/><path class="h" d="M49 66h20M75 66h20M101 66h20M127 66h20"/><rect class="c" x="52" y="92" width="66" height="12" rx="4"/><path class="c" d="M118 84h28v8h-16v12h16v8h-28z"/>`,
+
+/* ---------- fire alarm ---------- */
+facp: `<rect class="a" x="34" y="8" width="132" height="134" rx="6"/><rect class="d" x="48" y="22" width="104" height="66" rx="4"/><rect class="e" x="56" y="30" width="88" height="22"/><path class="h" d="M62 38h52M62 45h34"/><circle class="i" cx="62" cy="66" r="5"/><circle class="a" cx="80" cy="66" r="5"/><circle class="g" cx="98" cy="66" r="5"/><circle class="g" cx="116" cy="66" r="5"/><path class="c" d="M126 60h18v12h-18z"/><circle class="c" cx="150" cy="116" r="7"/><text class="tw" x="92" y="121" text-anchor="middle" font-size="13">FIRE ALARM</text>`,
+
+annunciator: `<rect class="d" x="20" y="36" width="160" height="78" rx="6"/><rect class="e" x="32" y="48" width="86" height="28"/><path class="h" d="M38 58h60M38 67h42"/><circle class="i" cx="134" cy="54" r="5"/><circle class="a" cx="150" cy="54" r="5"/><circle class="g" cx="166" cy="54" r="5"/><path class="c" d="M32 88h20v14H32zM58 88h20v14H58zM84 88h20v14H84zM110 88h20v14h-20z"/>`,
+
+pull: `<rect class="a" x="54" y="6" width="92" height="138" rx="7"/><text class="tw" x="100" y="36" text-anchor="middle" font-size="22">FIRE</text><path class="e" d="M66 48h68v24h-20v46H86V72H66z"/><text class="t" x="100" y="66" text-anchor="middle" font-size="13">PULL</text><path class="h" d="M100 82v26M100 108l-7-8M100 108l7-8"/>`,
+
+smoke: `<rect class="c" x="10" y="14" width="180" height="10"/><path class="e" d="M40 24h120v14q-10 32-60 32T40 38z"/><path class="h" d="M54 44h92M64 54h72"/><circle class="a" cx="100" cy="34" r="4"/><path class="h" stroke-dasharray="2 7" d="M70 140q-10-14 0-26t0-26M100 144q-10-14 0-26t0-26M130 140q-10-14 0-26t0-26"/>`,
+
+heat: `<rect class="c" x="10" y="14" width="180" height="10"/><path class="e" d="M46 24h108v10l-24 24H70L46 34z"/><rect class="c" x="88" y="58" width="24" height="14" rx="4"/><circle class="a" cx="62" cy="34" r="3"/><path class="p" d="M70 140q-9-10 0-20t0-20M100 144q-9-10 0-20t0-20M130 140q-9-10 0-20t0-20"/>`,
+
+duct: `<rect class="c" x="8" y="56" width="184" height="72"/><path class="q" d="M22 104h34M56 104l-9-6M56 104l-9 6M134 104h34M168 104l-9-6M168 104l-9 6"/><rect class="e" x="66" y="12" width="68" height="44" rx="4"/><circle class="e" cx="100" cy="34" r="13"/><circle class="a" cx="100" cy="34" r="4"/><rect class="b" x="95" y="56" width="10" height="60"/><path class="h" d="M95 70h10M95 82h10M95 94h10M95 106h10"/>`,
+
+hornstrobe: `<rect class="a" x="56" y="6" width="88" height="138" rx="7"/><rect class="e" x="68" y="18" width="64" height="48" rx="7"/><path class="g" d="M104 24L90 44h10l-4 16 16-22h-10z"/><path class="h" d="M70 82h60M70 93h60M70 104h60"/><text class="tw" x="100" y="132" text-anchor="middle" font-size="15">FIRE</text>`,
+
+smokealarm: `<circle class="e" cx="74" cy="74" r="56"/><circle class="h" cx="74" cy="74" r="43"/><circle class="c" cx="74" cy="74" r="15"/><circle class="i" cx="104" cy="48" r="4"/><rect class="d" x="146" y="62" width="38" height="62" rx="4"/><rect class="b" x="146" y="62" width="38" height="20"/><circle class="c" cx="156" cy="56" r="5"/><rect class="c" x="168" y="51" width="10" height="10"/><text class="tw" x="165" y="110" text-anchor="middle" font-size="14">9V</text>`,
+
+batteries: `<rect class="d" x="18" y="52" width="76" height="84" rx="5"/><rect class="d" x="106" y="52" width="76" height="84" rx="5"/><rect class="a" x="28" y="40" width="12" height="12"/><rect class="c" x="72" y="40" width="12" height="12"/><rect class="a" x="116" y="40" width="12" height="12"/><rect class="c" x="160" y="40" width="12" height="12"/><path class="h" d="M78 40V22h44v18"/><text class="tw" x="56" y="102" text-anchor="middle" font-size="20">12V</text><text class="tw" x="144" y="102" text-anchor="middle" font-size="20">12V</text>`,
+
+communicator: `<rect class="d" x="136" y="8" width="6" height="40"/><path class="h" d="M150 14q10 9 0 18M158 8q16 15 0 30"/><rect class="c" x="46" y="48" width="108" height="92" rx="6"/><circle class="i" cx="64" cy="64" r="5"/><circle class="g" cx="80" cy="64" r="5"/><path class="i" d="M64 114h12v14H64zM82 104h12v24H82zM100 94h12v34h-12zM118 84h12v44h-12z"/>`,
+
+module: `<path class="p" d="M8 56q28 0 50 12"/><path class="h" d="M8 96q28 0 50-10M142 68q28 0 50-16M142 92q28 4 50 12"/><rect class="e" x="56" y="28" width="88" height="94" rx="5"/><rect class="i" x="68" y="40" width="64" height="46"/><circle class="a" cx="118" cy="54" r="5"/><path class="d" d="M76 48h22v12H76z"/><path class="g" d="M72 96h10v14H72zM88 96h10v14H88zM104 96h10v14h-10zM120 96h10v14h-10z"/>`,
+
+doorholder: `<rect class="c" x="8" y="6" width="18" height="138"/><rect class="d" x="26" y="50" width="30" height="34" rx="4"/><rect class="c" x="56" y="57" width="9" height="20"/><rect class="c" x="68" y="60" width="7" height="14"/><rect class="b" x="75" y="6" width="14" height="138"/><path class="p" d="M104 67h58M162 67l-11-8M162 67l-11 8"/><path class="h" d="M30 50V30"/>`,
+
+/* ---------- tools ---------- */
+pipewrench: `<rect class="a" x="10" y="68" width="114" height="22" rx="9"/><rect class="c" x="122" y="60" width="36" height="34"/><path class="c" d="M158 80h30v14h-30z"/><path class="c" d="M136 60V34h52v32h-12V48h-26v12z"/><rect class="b" x="136" y="48" width="14" height="12"/><path class="h" d="M139 48v12M143 48v12M147 48v12M178 66v-4M183 66v-4M164 80v4M170 80v4M176 80v4M182 80v4"/>`,
+
+headwrench: `<rect class="c" x="10" y="64" width="124" height="20" rx="7"/><circle class="e" cx="24" cy="74" r="4"/><path class="c" d="M132 46h52v16h-34v24h34v16h-52z"/><rect class="b" x="154" y="66" width="22" height="16"/><rect class="j" x="176" y="71" width="18" height="6" rx="3"/>`,
+
+channellock: `<path class="f" d="M12 112q46-8 88-36l8 12q-44 30-90 38z"/><path class="f" d="M12 40q48 2 92 30l-8 12Q56 56 16 54z"/><path class="c" d="M98 62l42-26 40 12-4 13-32-8-32 20z"/><path class="c" d="M102 88l36-10 40 18-5 12-38-14-28 6z"/><circle class="d" cx="116" cy="76" r="6"/>`,
+
+adjwrench: `<rect class="c" x="10" y="66" width="118" height="20" rx="9"/><circle class="e" cx="24" cy="76" r="5"/><path class="c" d="M120 62l22-26h40v20h-20v10h-14v26h-28z"/><path class="c" d="M150 76h32v18h-32z"/><rect class="b" x="130" y="72" width="14" height="18" rx="2"/><path class="h" d="M133 76h8M133 81h8M133 86h8"/>`,
+
+tape: `<circle class="e" cx="86" cy="78" r="58"/><circle class="f" cx="86" cy="78" r="32"/><circle class="e" cx="86" cy="78" r="21"/><path class="e" d="M134 46l48-18 5 12-46 20z"/><path class="h" d="M86 20a58 58 0 0 1 48 26"/>`,
+
+multimeter: `<path class="p" d="M88 122q-6 24-52 14V96"/><path class="h" d="M112 122q6 24 52 14V96"/><rect class="g" x="60" y="6" width="80" height="124" rx="9"/><rect class="e" x="70" y="16" width="60" height="28"/><text class="t" x="125" y="38" text-anchor="end" font-size="19">24.6</text><circle class="d" cx="100" cy="80" r="22"/><path class="g" d="M96 80l4-20 4 20z"/><circle class="a" cx="88" cy="116" r="5"/><circle class="d" cx="112" cy="116" r="5"/>`,
+
+smoketester: `<rect class="c" x="8" y="6" width="184" height="8"/><path class="e" d="M52 14h44v6q-4 12-22 12T52 20z"/><path class="f" d="M42 28h64l-10 38H52z"/><rect class="d" x="70" y="66" width="8" height="78"/><rect class="i" x="138" y="64" width="36" height="72" rx="5"/><rect class="e" x="148" y="52" width="16" height="12"/><text class="tw" x="156" y="104" text-anchor="middle" font-size="10">SMOKE</text>`,
+
+magnet: `<path class="a" d="M56 132V72a44 44 0 0 1 88 0v60h-26V72a18 18 0 0 0-36 0v60z"/><rect class="c" x="56" y="112" width="26" height="20"/><rect class="c" x="118" y="112" width="26" height="20"/><path class="h" d="M40 30l-10-10M100 14V2M160 30l10-10"/>`,
+
+dbmeter: `<circle class="d" cx="100" cy="22" r="17"/><rect class="c" x="95" y="38" width="10" height="12"/><rect class="e" x="68" y="50" width="64" height="94" rx="9"/><rect class="c" x="76" y="60" width="48" height="28"/><text class="t" x="100" y="80" text-anchor="middle" font-size="15">85 dB</text><circle class="a" cx="88" cy="110" r="6"/><circle class="c" cx="112" cy="110" r="6"/>`,
+
+pitot: `<rect class="b" x="50" y="86" width="14" height="22"/><circle class="b" cx="57" cy="48" r="42"/><circle class="e" cx="57" cy="48" r="34"/><path class="p" d="M57 48l17-17"/><circle class="d" cx="57" cy="48" r="4"/><rect class="b" x="36" y="104" width="130" height="11" rx="3"/><rect class="b" x="156" y="80" width="11" height="26"/><rect class="d" x="36" y="115" width="14" height="30" rx="5"/><path class="q" d="M180 10v134M190 10v134M170 10v64"/>`,
+
+hose: `<circle class="z" cx="86" cy="80" r="54"/><circle class="z" cx="86" cy="80" r="36"/><circle class="z" cx="86" cy="80" r="18"/><path class="z" d="M140 80q8-52 36-60"/><rect class="b" x="168" y="8" width="22" height="20" rx="3"/>`,
+
+ladder: `<path class="y" d="M82 14L48 142M118 14l34 128"/><path class="y" d="M76 40h48M70 64h60M63 90h74M56 116h88"/><rect class="g" x="76" y="6" width="48" height="12"/>`,
+
+screwdriver: `<rect class="a" x="12" y="58" width="74" height="34" rx="14"/><path class="h" d="M28 64v22M42 64v22M56 64v22M70 64v22"/><rect class="c" x="86" y="70" width="86" height="10"/><path class="c" d="M172 67l18 6v4l-18 6z"/>`,
+
+/* ---------- standpipes and pumps ---------- */
+standpipe: `<rect class="a" x="34" y="4" width="18" height="142"/><path class="h" d="M70 142h28v-14h22v-14h22v-14h30M70 72h28V58h22V44h22V30h30"/><path class="b" d="M52 96h20v14H52zM52 26h20v14H52z"/><circle class="a" cx="62" cy="88" r="7"/><circle class="a" cx="62" cy="18" r="7"/>`,
+
+hosevalve: `<rect class="a" x="8" y="58" width="52" height="24"/><path class="b" d="M60 50h46v40H96v24H70V90H60z"/><rect class="b" x="64" y="114" width="38" height="16" rx="4"/><rect class="c" x="79" y="30" width="8" height="20"/><rect class="a" x="52" y="20" width="62" height="10" rx="5"/><path class="h" d="M102 124q30 4 22-30"/><text class="t" x="156" y="84" text-anchor="middle" font-size="24">2½"</text>`,
+
+prv: `<path class="f" d="M8 22h24V12l20 18-20 18V38H8z"/><rect class="a" x="8" y="62" width="50" height="24"/><path class="b" d="M58 54h54v40h-12v22H70V94H58z"/><path class="b" d="M68 54l6-32h22l6 32z"/><rect class="c" x="78" y="8" width="14" height="14"/><path class="h" d="M74 30h22M72 40h26"/><path class="f" d="M80 120h10v10h6l-11 12-11-12h6z"/><circle class="e" cx="150" cy="74" r="22"/><path class="p" d="M150 74l-12-10"/><circle class="d" cx="150" cy="74" r="3"/>`,
+
+hosecabinet: `<rect class="a" x="36" y="6" width="128" height="138" rx="5"/><rect class="e" x="48" y="18" width="104" height="114"/><path class="h" d="M62 30h66M66 30v58M78 30v58M90 30v58M102 30v58M114 30v58M126 30v58M62 88q33 16 66 0"/><circle class="a" cx="74" cy="114" r="10"/><path class="b" d="M96 108h40v10H96z"/><rect class="c" x="144" y="66" width="5" height="18"/>`,
+
+roofmanifold: `<rect class="c" x="8" y="132" width="184" height="10"/><rect class="a" x="22" y="50" width="18" height="82"/><rect class="a" x="22" y="46" width="146" height="18" rx="3"/><path class="b" d="M58 64h20v20H58zM98 64h20v20H98zM138 64h20v20h-20z"/><path class="b" d="M55 84h26v9H55zM95 84h26v9H95zM135 84h26v9h-26z"/><circle class="a" cx="68" cy="34" r="8"/><circle class="a" cx="108" cy="34" r="8"/><circle class="a" cx="148" cy="34" r="8"/><path class="h" d="M68 42v4M108 42v4M148 42v4"/>`,
+
+firepump: `<rect class="d" x="10" y="128" width="180" height="10"/><rect class="a" x="16" y="62" width="78" height="58" rx="9"/><path class="h" d="M30 62v58M43 62v58M56 62v58M69 62v58M82 62v58M28 120v8M82 120v8M130 120v8M156 120v8"/><rect class="c" x="94" y="84" width="20" height="14"/><rect class="a" x="132" y="28" width="22" height="34"/><rect class="a" x="126" y="22" width="34" height="9"/><circle class="a" cx="143" cy="92" r="31"/><circle class="h" cx="143" cy="92" r="13"/>`,
+
+controller: `<rect class="d" x="72" y="134" width="9" height="12"/><rect class="d" x="119" y="134" width="9" height="12"/><rect class="a" x="52" y="6" width="96" height="128" rx="5"/><rect class="e" x="66" y="18" width="68" height="26"/><path class="h" d="M72 28h40M72 36h26"/><circle class="i" cx="74" cy="58" r="5"/><circle class="g" cx="92" cy="58" r="5"/><circle class="e" cx="110" cy="58" r="5"/><rect class="e" x="62" y="74" width="54" height="34" rx="4"/><circle class="i" cx="78" cy="91" r="9"/><circle class="j" cx="101" cy="91" r="9"/><rect class="d" x="126" y="72" width="11" height="40" rx="4"/>`,
+
+jockey: `<rect class="d" x="56" y="132" width="88" height="10"/><rect class="a" x="34" y="104" width="50" height="13"/><rect class="a" x="116" y="104" width="50" height="13"/><rect class="c" x="84" y="62" width="32" height="70"/><path class="h" d="M84 80h32M84 96h32"/><rect class="a" x="78" y="12" width="44" height="50" rx="6"/><path class="h" d="M89 12v50M100 12v50M111 12v50"/>`,
+
+hydrant: `<rect class="c" x="10" y="138" width="180" height="6"/><rect class="b" x="93" y="12" width="14" height="14"/><path class="g" d="M74 52q26-48 52 0z"/><rect class="g" x="80" y="52" width="40" height="76"/><rect class="g" x="72" y="48" width="56" height="9"/><rect class="g" x="68" y="126" width="64" height="12"/><rect class="g" x="56" y="70" width="24" height="22"/><rect class="g" x="120" y="70" width="24" height="22"/><circle class="g" cx="100" cy="98" r="14"/><circle class="h" cx="100" cy="98" r="6"/>`,
+
+/* ---------- emergency and exit lights ---------- */
+exitsign: `<rect class="c" x="86" y="22" width="28" height="16"/><rect class="e" x="20" y="38" width="160" height="76" rx="6"/><text class="tr" x="100" y="95" text-anchor="middle" font-size="52">EXIT</text>`,
+
+emlight: `<rect class="e" x="46" y="66" width="108" height="66" rx="6"/><circle class="e" cx="58" cy="40" r="26"/><circle class="g" cx="58" cy="40" r="16"/><circle class="e" cx="142" cy="40" r="26"/><circle class="g" cx="142" cy="40" r="16"/><circle class="i" cx="86" cy="114" r="5"/><circle class="a" cx="112" cy="114" r="7"/>`,
+
+combo: `<path class="h" d="M70 58l6 10M130 58l-6 10"/><rect class="e" x="30" y="66" width="140" height="70" rx="6"/><text class="tr" x="100" y="118" text-anchor="middle" font-size="44">EXIT</text><circle class="e" cx="56" cy="36" r="24"/><circle class="g" cx="56" cy="36" r="14"/><circle class="e" cx="144" cy="36" r="24"/><circle class="g" cx="144" cy="36" r="14"/>`,
+
+testbutton: `<rect class="e" x="24" y="14" width="152" height="92" rx="7"/><text class="t" x="74" y="38" text-anchor="middle" font-size="14">TEST</text><circle class="a" cx="74" cy="68" r="18"/><text class="t" x="136" y="38" text-anchor="middle" font-size="14">CHARGE</text><circle class="i" cx="136" cy="68" r="9"/><path class="e" d="M62 148V88a12 12 0 0 1 24 0v60"/>`,
+
+lightbattery: `<path class="p" d="M68 40q0-28-44-28"/><path class="h" d="M132 40q0-28 44-28"/><rect class="a" x="63" y="40" width="10" height="14"/><rect class="c" x="127" y="40" width="10" height="14"/><rect class="d" x="44" y="54" width="112" height="82" rx="5"/><text class="tw" x="100" y="106" text-anchor="middle" font-size="28">6V</text>`,
+
+/* ---------- safety ---------- */
+hardhat: `<path class="g" d="M38 98a62 62 0 0 1 124 0z"/><path class="g" d="M22 98h156q8 0 8 8v6H14v-6q0-8 8-8z"/><path class="h" d="M100 36v62M78 42q-9 26-9 56M122 42q9 26 9 56"/>`,
+
+glasses: `<path class="h" d="M22 62L8 52M178 62l14-10"/><path class="e" d="M22 58h66q5 0 5 5v14q0 26-30 26H48q-26 0-26-26z"/><path class="e" d="M178 58h-66q-5 0-5 5v14q0 26 30 26h15q26 0 26-26z"/><path class="h" d="M93 66q7-6 14 0"/>`,
+
+gloves: `<path class="o" d="M70 130V96L48 70q-6-10 4-12 6-2 12 6l10 12V24q0-8 8-8t8 8v-6q0-8 8-8t8 8v8q0-8 8-8t8 8v14q0-8 7-8t7 8v64l-6 26z"/><path class="h" d="M90 24v42M106 26v40M122 40v28"/><rect class="d" x="64" y="126" width="72" height="18" rx="3"/>`,
+
+ear: `<path class="d" d="M42 86a58 58 0 0 1 116 0h-11a47 47 0 0 0-94 0z"/><rect class="a" x="22" y="80" width="34" height="58" rx="14"/><rect class="a" x="144" y="80" width="34" height="58" rx="14"/>`,
+
+vest: `<path class="g" d="M60 12h22q18 28 36 0h22l24 28-16 14v84H52V54L36 40z"/><path class="c" d="M52 76h96v13H52zM52 104h96v13H52z"/><path class="h" d="M100 34v104"/>`,
+
+threepoints: `<path class="y" d="M56 6v140M124 6v140M56 30h68M56 60h68M56 90h68M56 120h68"/><circle class="e" cx="90" cy="36" r="11"/><path class="h" d="M90 47v44M90 58L60 46M90 58l30-12M90 91l-16 26M90 91l22 10 3 14"/><circle class="a" cx="58" cy="45" r="8"/><circle class="a" cx="122" cy="45" r="8"/><circle class="a" cx="73" cy="119" r="8"/><text class="t" x="166" y="92" text-anchor="middle" font-size="48">3</text>`,
+
+wetfloor: `<path class="g" d="M68 10h64l26 134H42z"/><path class="h" d="M100 40l24 42H76z"/><path class="h" d="M100 54v14M100 75v1"/><path class="h" d="M70 102h60M64 118h72"/>`,
+
+tag: `<path class="h" d="M100 24q12-22 44-18"/><path class="g" d="M58 34l22-20h40l22 20v110H58z"/><circle class="e" cx="100" cy="32" r="8"/><rect class="e" x="68" y="54" width="64" height="36"/><text class="t" x="100" y="69" text-anchor="middle" font-size="11">OUT OF</text><text class="t" x="100" y="83" text-anchor="middle" font-size="11">SERVICE</text><path class="h" d="M68 104h64M68 118h64M68 132h40"/>`,
+
+ontest: `<rect class="d" x="62" y="6" width="76" height="138" rx="11"/><rect class="e" x="69" y="20" width="62" height="104"/><text class="t" x="100" y="52" text-anchor="middle" font-size="11">ON TEST</text><circle class="i" cx="100" cy="90" r="18"/><path class="v" d="M91 83q0 16 18 16"/>`,
+
+valvesopen: `<circle class="a" cx="84" cy="74" r="56"/><circle class="e" cx="84" cy="74" r="41"/><path class="h" d="M84 33v82M43 74h82"/><circle class="a" cx="84" cy="74" r="12"/><circle class="i" cx="156" cy="114" r="28"/><path class="v" d="M143 114l10 11 17-22"/>`
+};
+
+</script>
+<script>
+// Topics and cards. Every text is [English, Spanish].
+const TOPICS = [
+  { id: 'sprinkler', icon: 'pendent',   n: ['Sprinkler parts', 'Partes de rociadores'],            b: ['Heads, valves and what is on the riser', 'Rociadores, válvulas y lo que hay en el riser'] },
+  { id: 'alarm',     icon: 'pull',      n: ['Fire alarm parts', 'Partes de la alarma'],            b: ['The panel and the devices that report to it', 'El panel y los dispositivos conectados'] },
+  { id: 'tools',     icon: 'pipewrench',n: ['Tools', 'Herramientas'],                              b: ['What is in the truck and what it is for', 'Lo que hay en la camioneta y para qué sirve'] },
+  { id: 'standpipe', icon: 'hosevalve', n: ['Standpipes and pumps', 'Standpipes y bombas'],        b: ['Hose valves, PRVs, fire pumps and hydrants', 'Válvulas de manguera, PRV, bombas e hidrantes'] },
+  { id: 'lights',    icon: 'exitsign',  n: ['Emergency and exit lights', 'Luces de emergencia y salida'], b: ['Fixtures, batteries and the test button', 'Lámparas, baterías y el botón de prueba'] },
+  { id: 'words',     icon: 'psi',       n: ['Trade words', 'Palabras del oficio'],                 b: ['Abbreviations and terms you will hear every day', 'Abreviaturas y términos que oirás todos los días'] },
+  { id: 'safety',    icon: 'hardhat',   n: ['Safety basics', 'Seguridad básica'],                  b: ['Gear and habits that keep you safe on site', 'Equipo y hábitos para trabajar seguro'] }
+];
+
+const CARDS = [];
+// Part or tool: id, topic, English name, Spanish name, what it does (en, es), memory tip (en, es)
+function C(id, t, en, es, den, des, men, mes) {
+  CARDS.push({ id, t, n: [en, es], d: [den, des], m: men ? [men, mes] : null });
+}
+// Word: id, tile text, term (en, es), short meaning (en, es), explanation (en, es)
+function W(id, ab, en, es, xen, xes, den, des) {
+  CARDS.push({ id, t: 'words', ab, n: [en, es], x: [xen, xes], d: [den, des], m: null });
+}
+
+/* ---------- sprinkler parts ---------- */
+C('pendent', 'sprinkler', 'Pendent sprinkler head', 'Rociador colgante (pendent)',
+  'Hangs down from the pipe. The plate at the bottom spreads the water in a circle. Common in finished ceilings.',
+  'Cuelga de la tubería. El plato de abajo reparte el agua en círculo. Común en techos terminados.',
+  'Pendent sounds like pendant, a necklace. It hangs.', 'Pendent suena a pendiente, como un collar. Cuelga.');
+C('upright', 'sprinkler', 'Upright sprinkler head', 'Rociador montante (upright)',
+  'Stands on top of the pipe. Water shoots up, hits the plate and falls like an umbrella. You see it where the pipe is exposed, like garages.',
+  'Va parado encima de la tubería. El agua sube, pega en el plato y cae como paraguas. Se ve donde la tubería está expuesta, como en estacionamientos.',
+  'Plate on top, pipe below. It stands up.', 'Plato arriba, tubería abajo. Va parado.');
+C('sidewall', 'sprinkler', 'Sidewall sprinkler head', 'Rociador de pared (sidewall)',
+  'Mounted on a wall near the ceiling. It throws water out across the room. Common in hallways and small rooms.',
+  'Va en la pared, cerca del techo. Lanza el agua hacia el cuarto. Común en pasillos y cuartos chicos.',
+  'It sticks out of the side of a wall.', 'Sale de un lado, de la pared.');
+C('concealed', 'sprinkler', 'Concealed sprinkler head', 'Rociador oculto (concealed)',
+  'Hidden above the ceiling behind a flat cover plate. Heat makes the plate fall off, then the head drops down and sprays.',
+  'Está escondido arriba del techo, detrás de una tapa plana. Con el calor la tapa se cae, el rociador baja y rocía.',
+  'A painted or caulked cover plate is a deficiency. It may not fall off.', 'Una tapa pintada o sellada es una deficiencia. Puede no caerse.');
+C('escutcheon', 'sprinkler', 'Escutcheon', 'Escudo (escutcheon)',
+  'The trim ring that covers the hole in the ceiling or wall around a sprinkler head.',
+  'El aro que tapa el hueco del techo o la pared alrededor del rociador.',
+  'Say it es-KUH-chun. Missing ones get written up.', 'Se dice es-CÁ-chon. Si falta, se anota en el reporte.');
+C('bulb', 'sprinkler', 'Glass bulb and fusible link', 'Bulbo de vidrio y fusible',
+  'The part that feels the heat. The liquid in the bulb expands and breaks the glass, or the solder in the link melts. Only the heads that get hot open, not all of them.',
+  'La parte que siente el calor. El líquido del bulbo se expande y rompe el vidrio, o la soldadura del fusible se derrite. Solo se abren los rociadores que se calientan, no todos.',
+  'Red bulb is the most common, about 155°F. Never bump a bulb.', 'El bulbo rojo es el más común, unos 155°F. Nunca golpees un bulbo.');
+C('riser', 'sprinkler', 'System riser', 'Columna principal (riser)',
+  'The main vertical pipe that feeds the sprinkler system. The control valve, gauges, main drain and flow switch are usually here.',
+  'El tubo vertical principal que alimenta el sistema de rociadores. Aquí suelen estar la válvula de control, los manómetros, el drenaje principal y el interruptor de flujo.',
+  'Find the riser first on every sprinkler job.', 'En cada trabajo de rociadores, primero encuentra el riser.');
+C('osy', 'sprinkler', 'OS&Y gate valve', 'Válvula de compuerta OS&Y',
+  'A control valve that shuts off the water to the system. OS&Y means Outside Screw and Yoke.',
+  'Una válvula de control que corta el agua del sistema. OS&Y significa Outside Screw and Yoke (tornillo exterior y yugo).',
+  'Stem sticking out = open. Stem in = closed.', 'Vástago salido = abierta. Vástago metido = cerrada.');
+C('butterfly', 'sprinkler', 'Butterfly valve', 'Válvula mariposa',
+  'A control valve with a disc inside that turns. The indicator on top shows OPEN or SHUT. Most have a tamper switch built in.',
+  'Una válvula de control con un disco que gira por dentro. El indicador de arriba dice OPEN o SHUT. Casi todas traen el tamper integrado.',
+  'Read the indicator, not the wheel.', 'Lee el indicador, no el volante.');
+C('check', 'sprinkler', 'Check valve', 'Válvula de retención (check)',
+  'Lets water flow one way only, toward the sprinklers. It keeps system water from going back into the supply.',
+  'Deja pasar el agua en un solo sentido, hacia los rociadores. Evita que el agua del sistema regrese al suministro.',
+  'The arrow on the body shows the flow direction.', 'La flecha en el cuerpo marca el sentido del flujo.');
+C('gauge', 'sprinkler', 'Pressure gauge', 'Manómetro',
+  'Shows the water pressure in PSI. A riser usually has one for the supply side and one for the system side.',
+  'Muestra la presión del agua en PSI. Un riser suele tener uno del lado del suministro y otro del lado del sistema.',
+  'Check the date. Gauges are replaced or tested every 5 years.', 'Revisa la fecha. Los manómetros se cambian o se prueban cada 5 años.');
+C('maindrain', 'sprinkler', 'Main drain valve', 'Válvula de drenaje principal',
+  'Drains the system. In the main drain test you open it all the way and watch the supply gauge to see if the water supply is still good.',
+  'Vacía el sistema. En la prueba de drenaje principal se abre por completo y se observa el manómetro del suministro para ver si el suministro de agua sigue bien.',
+  'Know where the water goes before you open it.', 'Antes de abrirla, averigua a dónde va el agua.');
+C('itv', 'sprinkler', "Inspector's test valve", 'Válvula de prueba del inspector',
+  'A small valve that lets out about as much water as one sprinkler head. You open it to prove the flow switch sends the alarm.',
+  'Una válvula chica que suelta más o menos el agua de un solo rociador. Se abre para comprobar que el interruptor de flujo manda la alarma.',
+  'One head of water, one alarm.', 'Agua de un rociador, una alarma.');
+C('flowswitch', 'sprinkler', 'Water flow switch', 'Interruptor de flujo (flow switch)',
+  'A paddle inside the pipe. When water moves, the paddle moves and the switch sends an alarm to the fire alarm panel.',
+  'Una paleta dentro del tubo. Cuando el agua corre, la paleta se mueve y el interruptor manda una alarma al panel.',
+  'Flow = fire alarm.', 'Flujo = alarma de incendio.');
+C('tamper', 'sprinkler', 'Tamper switch', 'Interruptor de supervisión (tamper)',
+  'Watches a control valve. If someone starts to close the valve, it sends a supervisory signal to the panel.',
+  'Vigila una válvula de control. Si alguien empieza a cerrarla, manda una señal de supervisión al panel.',
+  'Tamper = someone touched the valve.', 'Tamper = alguien movió la válvula.');
+C('fdc', 'sprinkler', 'Fire department connection (FDC)', 'Conexión para bomberos (FDC)',
+  'Hose inlets on the outside of the building. The fire engine pumps extra water into the sprinklers or standpipes here.',
+  'Entradas para manguera por fuera del edificio. Aquí el camión de bomberos mete más agua a los rociadores o standpipes.',
+  'Caps on, nothing blocking it, sign readable.', 'Con tapas, sin nada que estorbe y con el letrero legible.');
+C('piv', 'sprinkler', 'Post indicator valve (PIV)', 'Válvula de poste indicador (PIV)',
+  'A control valve on a post outside. The window reads OPEN or SHUT. It controls the underground pipe feeding the building.',
+  'Una válvula de control en un poste, afuera. La ventanita dice OPEN o SHUT. Controla el tubo subterráneo que alimenta el edificio.',
+  'Read the window on the post.', 'Lee la ventanita del poste.');
+C('bell', 'sprinkler', 'Water flow bell', 'Campana de flujo de agua',
+  'Rings outside the building when water is flowing in the sprinkler system.',
+  'Suena afuera del edificio cuando corre agua en el sistema de rociadores.',
+  null, null);
+C('cabinet', 'sprinkler', 'Spare head cabinet', 'Gabinete de rociadores de repuesto',
+  'A box near the riser with spare sprinkler heads for the building and the wrench that fits them.',
+  'Una caja cerca del riser con rociadores de repuesto para el edificio y la llave que les queda.',
+  'Count the spares and check that the wrench is there.', 'Cuenta los repuestos y revisa que esté la llave.');
+
+/* ---------- fire alarm parts ---------- */
+C('facp', 'alarm', 'Fire alarm control panel (FACP)', 'Panel de control de alarma (FACP)',
+  'The brain of the fire alarm. Every device reports here. It shows alarm, supervisory and trouble, turns on the horns and signals the monitoring company.',
+  'El cerebro de la alarma. Todos los dispositivos reportan aquí. Muestra alarma, supervisión y falla, activa las bocinas y avisa a la compañía de monitoreo.',
+  'People just say "the panel".', 'Todos le dicen "el panel".');
+C('annunciator', 'alarm', 'Annunciator', 'Anunciador',
+  'A second screen for the panel, usually at the main entrance, so firefighters can see where the alarm is.',
+  'Una segunda pantalla del panel, casi siempre en la entrada principal, para que los bomberos vean dónde está la alarma.',
+  'It announces what the panel says.', 'Anuncia lo que dice el panel.');
+C('pull', 'alarm', 'Pull station', 'Estación manual (pull station)',
+  'A person pulls the handle to start the fire alarm by hand. Found near exits. You reset it with a key.',
+  'Una persona jala la palanca para activar la alarma a mano. Está cerca de las salidas. Se restablece con una llave.',
+  null, null);
+C('smoke', 'alarm', 'Smoke detector', 'Detector de humo',
+  'Senses smoke and tells the panel. It is part of the building system. Tested with test smoke.',
+  'Detecta humo y le avisa al panel. Es parte del sistema del edificio. Se prueba con humo de prueba.',
+  'Detector = reports to the panel.', 'Detector = reporta al panel.');
+C('heat', 'alarm', 'Heat detector', 'Detector de calor',
+  'Senses high heat instead of smoke. Used where smoke detectors would false alarm, like kitchens, garages and attics.',
+  'Detecta calor alto en vez de humo. Se usa donde un detector de humo daría falsas alarmas, como cocinas, estacionamientos y áticos.',
+  null, null);
+C('duct', 'alarm', 'Duct detector', 'Detector de ducto',
+  'Mounted on an air duct. It samples the air inside and shuts the fan down so smoke does not spread through the building.',
+  'Va montado en un ducto de aire. Toma muestras del aire de adentro y apaga el ventilador para que el humo no se riegue por el edificio.',
+  'Look for it on the roof units and in mechanical rooms.', 'Búscalo en las unidades del techo y en cuartos mecánicos.');
+C('hornstrobe', 'alarm', 'Horn strobe', 'Bocina con luz (horn strobe)',
+  'Warns people. The horn makes the sound and the strobe flashes for people who cannot hear it.',
+  'Avisa a la gente. La bocina hace el sonido y la luz destella para quien no puede oírla.',
+  'Horn = sound. Strobe = flash.', 'Horn = sonido. Strobe = destello.');
+C('smokealarm', 'alarm', 'Smoke alarm (stand-alone)', 'Alarma de humo (independiente)',
+  'The unit inside an apartment. It has its own sounder and battery and usually does not report to the building panel.',
+  'La unidad dentro de un apartamento. Tiene su propia sirena y batería y normalmente no reporta al panel del edificio.',
+  'A detector reports to the panel. An alarm works alone.', 'El detector reporta al panel. La alarma trabaja sola.');
+C('batteries', 'alarm', 'Backup batteries', 'Baterías de respaldo',
+  'Keep the panel running when building power fails. Usually two 12-volt batteries wired together to make 24 volts.',
+  'Mantienen el panel funcionando cuando se va la luz. Normalmente son dos baterías de 12 voltios conectadas para dar 24 voltios.',
+  'Look for the date written on them.', 'Busca la fecha escrita en ellas.');
+C('communicator', 'alarm', 'Communicator', 'Comunicador',
+  "Sends the panel's signals to the monitoring company by cellular, internet or phone line.",
+  'Manda las señales del panel a la compañía de monitoreo por celular, internet o línea telefónica.',
+  null, null);
+C('module', 'alarm', 'Monitor module', 'Módulo monitor',
+  'A small device that lets the panel watch a switch, like a flow switch or a tamper switch.',
+  'Un dispositivo chico que le permite al panel vigilar un interruptor, como el de flujo o el tamper.',
+  null, null);
+C('doorholder', 'alarm', 'Magnetic door holder', 'Retenedor magnético de puerta',
+  'A magnet that holds a fire door open. On alarm it lets go and the door swings shut.',
+  'Un imán que mantiene abierta una puerta contra incendios. Con la alarma la suelta y la puerta se cierra.',
+  null, null);
+
+/* ---------- tools ---------- */
+C('pipewrench', 'tools', 'Pipe wrench', 'Llave Stillson (para tubo)',
+  'Teeth bite into round pipe and grip harder as you pull. Use a second wrench to hold back the other side.',
+  'Los dientes muerden el tubo redondo y aprietan más al jalar. Usa una segunda llave para detener el otro lado.',
+  'Never on a sprinkler head.', 'Nunca en un rociador.');
+C('headwrench', 'tools', 'Sprinkler head wrench', 'Llave para rociadores',
+  'Made to fit one model of sprinkler head. It grabs the flat sides of the head, not the frame or the bulb.',
+  'Hecha para un modelo de rociador. Agarra las caras planas del rociador, no el marco ni el bulbo.',
+  'Wrong wrench can damage the head. Use the one that fits.', 'Una llave equivocada puede dañar el rociador. Usa la que le queda.');
+C('channellock', 'tools', 'Channel-lock pliers', 'Pinzas de extensión (Channellock)',
+  'Pliers with a jaw that slides to different sizes. For caps, nuts and small fittings.',
+  'Pinzas con una quijada que se ajusta a varios tamaños. Para tapas, tuercas y conexiones chicas.',
+  null, null);
+C('adjwrench', 'tools', 'Adjustable wrench', 'Llave ajustable (perico)',
+  'Smooth jaws that open and close with a thumb screw. For nuts, bolts and fittings with flat sides.',
+  'Quijadas lisas que abren y cierran con un tornillo. Para tuercas, tornillos y conexiones con caras planas.',
+  'Flat sides: adjustable wrench. Round pipe: pipe wrench.', 'Caras planas: perico. Tubo redondo: Stillson.');
+C('tape', 'tools', 'Thread seal tape', 'Cinta de teflón',
+  'Wraps around pipe threads so the joint does not leak.',
+  'Se enrolla en la rosca del tubo para que la unión no gotee.',
+  'Wrap in the same direction you screw the fitting on.', 'Enróllala en el mismo sentido en que enroscas la conexión.');
+C('multimeter', 'tools', 'Multimeter', 'Multímetro',
+  'Measures voltage, resistance and continuity. Used to check batteries and alarm circuits.',
+  'Mide voltaje, resistencia y continuidad. Sirve para revisar baterías y circuitos de alarma.',
+  null, null);
+C('smoketester', 'tools', 'Smoke detector tester', 'Probador de detectores de humo',
+  'A pole with a cup that fits over the detector and sprays test smoke, so you can test from the floor.',
+  'Un tubo con una copa que cubre el detector y suelta humo de prueba, para probar desde el piso.',
+  null, null);
+C('magnet', 'tools', 'Test magnet', 'Imán de prueba',
+  'Held against the marked spot on some detectors to set them off for a test.',
+  'Se acerca al punto marcado de algunos detectores para activarlos en una prueba.',
+  null, null);
+C('dbmeter', 'tools', 'Decibel meter', 'Decibelímetro (sonómetro)',
+  'Measures how loud the horns are, in decibels (dB).',
+  'Mide qué tan fuerte suenan las bocinas, en decibeles (dB).',
+  null, null);
+C('pitot', 'tools', 'Pitot gauge', 'Tubo pitot',
+  'You hold the tip in a stream of water and the gauge reads its pressure. Used in hydrant and fire pump flow tests.',
+  'Se pone la punta en el chorro de agua y el manómetro marca su presión. Se usa en pruebas de flujo de hidrantes y bombas.',
+  'Say it PEE-toe.', 'Se dice PI-tó.');
+C('hose', 'tools', 'Drain hose', 'Manguera de drenaje',
+  'Carries water from a drain or test valve to a safe place, like a floor drain or outside.',
+  'Lleva el agua de un drenaje o válvula de prueba a un lugar seguro, como una coladera o afuera.',
+  null, null);
+C('ladder', 'tools', 'Step ladder', 'Escalera de tijera',
+  'Gets you up to heads, detectors and lights.',
+  'Para alcanzar rociadores, detectores y luces.',
+  'Open it fully and lock the spreaders.', 'Ábrela por completo y asegura los tirantes.');
+C('screwdriver', 'tools', 'Multi-bit screwdriver', 'Destornillador multipunta',
+  'Opens panels, device covers and light fixtures.',
+  'Abre paneles, tapas de dispositivos y lámparas.',
+  null, null);
+
+/* ---------- standpipes and pumps ---------- */
+C('standpipe', 'standpipe', 'Standpipe', 'Tubería vertical (standpipe)',
+  'A vertical pipe, usually in the stairwell, with a hose valve on each floor. Firefighters connect to it instead of dragging hose up from the street.',
+  'Un tubo vertical, casi siempre en la escalera, con una válvula para manguera en cada piso. Los bomberos se conectan ahí en vez de subir manguera desde la calle.',
+  'A water pipe that stands in the stairs.', 'Un tubo de agua parado en la escalera.');
+C('hosevalve', 'standpipe', 'Hose valve', 'Válvula para manguera',
+  'The outlet on a standpipe where firefighters connect a 2½-inch hose. The cap stays on.',
+  'La salida del standpipe donde los bomberos conectan una manguera de 2½ pulgadas. La tapa se queda puesta.',
+  null, null);
+C('prv', 'standpipe', 'Pressure reducing valve (PRV)', 'Válvula reductora de presión (PRV)',
+  'Lowers the water pressure at the outlet so a hose is safe to handle. Common on the lower floors of tall buildings.',
+  'Baja la presión del agua en la salida para que la manguera se pueda manejar con seguridad. Común en los pisos bajos de edificios altos.',
+  'Big pressure in, safe pressure out.', 'Entra mucha presión, sale presión segura.');
+C('hosecabinet', 'standpipe', 'Hose cabinet', 'Gabinete de manguera',
+  'A wall cabinet holding a hose valve, and sometimes a hose or an extinguisher.',
+  'Un gabinete de pared con una válvula para manguera y, a veces, una manguera o un extintor.',
+  null, null);
+C('roofmanifold', 'standpipe', 'Roof manifold', 'Cabezal de azotea (roof manifold)',
+  'Hose outlets on the roof at the top of the standpipe. Used for flow tests.',
+  'Salidas para manguera en la azotea, en la punta del standpipe. Se usan para pruebas de flujo.',
+  null, null);
+C('firepump', 'standpipe', 'Fire pump', 'Bomba contra incendios',
+  'Boosts water pressure for the sprinklers and standpipes when city pressure is not enough. It starts by itself when pressure drops.',
+  'Sube la presión del agua para rociadores y standpipes cuando la presión de la ciudad no alcanza. Arranca sola cuando baja la presión.',
+  null, null);
+C('controller', 'standpipe', 'Fire pump controller', 'Controlador de la bomba',
+  'The cabinet that starts the fire pump automatically. It also has buttons to start and stop it by hand.',
+  'El gabinete que arranca la bomba contra incendios en automático. También tiene botones para arrancarla y pararla a mano.',
+  null, null);
+C('jockey', 'standpipe', 'Jockey pump', 'Bomba jockey',
+  'A small pump that tops off system pressure after tiny leaks, so the big fire pump does not start for nothing.',
+  'Una bomba chica que repone la presión del sistema por fugas pequeñas, para que la bomba grande no arranque por nada.',
+  'Small jockey, big horse: the fire pump.', 'Jockey chico, caballo grande: la bomba principal.');
+C('hydrant', 'standpipe', 'Fire hydrant', 'Hidrante',
+  'An outlet on the underground water main where the fire engine gets water. Hydrants on private property get tested too.',
+  'Una salida de la tubería subterránea donde el camión de bomberos toma agua. Los hidrantes en propiedad privada también se prueban.',
+  null, null);
+
+/* ---------- emergency and exit lights ---------- */
+C('exitsign', 'lights', 'Exit sign', 'Letrero de salida',
+  'Shows the way out. It stays lit all the time and has a battery inside for power failures.',
+  'Marca la salida. Está prendido todo el tiempo y tiene una batería adentro para cuando se va la luz.',
+  null, null);
+C('emlight', 'lights', 'Emergency light', 'Luz de emergencia',
+  'Lamp heads that turn on by themselves when the power goes out. They must stay on for 90 minutes.',
+  'Lámparas que se prenden solas cuando se va la luz. Deben durar prendidas 90 minutos.',
+  'People call it a bug-eye.', 'Le dicen "bug-eye" (ojos de insecto).');
+C('combo', 'lights', 'Combo unit', 'Unidad combinada (combo)',
+  'An exit sign and emergency lights in one fixture.',
+  'Un letrero de salida y luces de emergencia en una sola unidad.',
+  null, null);
+C('testbutton', 'lights', 'Test button', 'Botón de prueba',
+  'Press it and the fixture switches to battery. A quick press checks the lamps. The yearly test runs on battery for 90 minutes.',
+  'Al presionarlo, la unidad cambia a batería. Una presión rápida revisa las lámparas. La prueba anual corre con batería 90 minutos.',
+  null, null);
+C('lightbattery', 'lights', 'Fixture battery', 'Batería de la lámpara',
+  'The rechargeable battery inside an exit sign or emergency light. If the lights die early in the test, this is usually why.',
+  'La batería recargable dentro de un letrero de salida o luz de emergencia. Si las luces se apagan antes de tiempo en la prueba, casi siempre es por esto.',
+  null, null);
+
+/* ---------- safety basics ---------- */
+C('hardhat', 'safety', 'Hard hat', 'Casco',
+  'Protects your head from pipe, fittings and low ceilings. Wear it wherever the site asks for it.',
+  'Protege tu cabeza de tubos, conexiones y techos bajos. Úsalo donde el sitio lo pida.',
+  null, null);
+C('glasses', 'safety', 'Safety glasses', 'Lentes de seguridad',
+  'Keep rust, water and debris out of your eyes. Wear them any time you open a valve or work overhead.',
+  'Evitan que te caiga óxido, agua o basura en los ojos. Úsalos siempre que abras una válvula o trabajes hacia arriba.',
+  null, null);
+C('gloves', 'safety', 'Work gloves', 'Guantes de trabajo',
+  'Protect your hands from sharp threads, hot pipe and dirty water.',
+  'Protegen tus manos de roscas filosas, tubos calientes y agua sucia.',
+  null, null);
+C('ear', 'safety', 'Hearing protection', 'Protección auditiva',
+  'Horns and pump rooms are loud. Wear it during alarm and pump tests.',
+  'Las bocinas y los cuartos de bombas son muy ruidosos. Úsala en pruebas de alarma y de bombas.',
+  null, null);
+C('vest', 'safety', 'Safety vest', 'Chaleco reflectante',
+  'Makes you easy to see in parking garages and near the street.',
+  'Hace que te vean fácil en estacionamientos y cerca de la calle.',
+  null, null);
+C('threepoints', 'safety', 'Three points of contact', 'Tres puntos de contacto',
+  'On a ladder, keep two hands and one foot, or two feet and one hand, on it at all times.',
+  'En una escalera, mantén siempre dos manos y un pie, o dos pies y una mano, en contacto.',
+  'Tools go up in a pouch or on a rope, not in your hand.', 'Las herramientas suben en una bolsa o con cuerda, no en la mano.');
+C('wetfloor', 'safety', 'Wet floor sign', 'Letrero de piso mojado',
+  'Put it out before you drain or test where water can reach a walkway.',
+  'Ponlo antes de drenar o probar donde el agua pueda llegar a un pasillo.',
+  null, null);
+C('tag', 'safety', 'Out-of-service tag', 'Etiqueta de fuera de servicio',
+  'Hangs on a valve or device that is shut off or not working, so nobody thinks the system is ready.',
+  'Se cuelga en una válvula o dispositivo que está cerrado o no funciona, para que nadie crea que el sistema está listo.',
+  null, null);
+C('ontest', 'safety', 'Put the system on test', 'Poner el sistema en prueba',
+  'Before testing, the monitoring company is told, so they do not send the fire department. When you finish, the system goes back in service.',
+  'Antes de probar se le avisa a la compañía de monitoreo, para que no mande a los bomberos. Al terminar, el sistema regresa a servicio.',
+  'Ask your lead who makes the call.', 'Pregunta a tu líder quién hace la llamada.');
+C('valvesopen', 'safety', 'Valves open before you leave', 'Válvulas abiertas antes de irte',
+  'A closed valve means no water in a fire. Before leaving, every control valve is open and the panel is normal.',
+  'Una válvula cerrada significa que no hay agua en un incendio. Antes de irte, todas las válvulas de control quedan abiertas y el panel en normal.',
+  'Last look: valves open, panel normal.', 'Última mirada: válvulas abiertas, panel normal.');
+
+/* ---------- trade words ---------- */
+W('reg4', 'REG 4', 'Regulation 4', 'Regulación 4',
+  'LAFD rule for testing building fire systems', 'Regla del LAFD para probar los sistemas contra incendios de un edificio',
+  "The Los Angeles Fire Department rule that says a building's fire protection equipment must be tested on a schedule by a certified tester.",
+  'La regla del Departamento de Bomberos de Los Ángeles que exige probar el equipo contra incendios de un edificio cada cierto tiempo con un probador certificado.');
+W('title19', 'T-19', 'Title 19', 'Título 19',
+  'California state fire safety regulations', 'Reglamento estatal de California sobre seguridad contra incendios',
+  'State regulations from the State Fire Marshal. They cover how often sprinkler systems are inspected and tested.',
+  'Reglamento estatal del State Fire Marshal. Indica cada cuánto se inspeccionan y prueban los sistemas de rociadores.');
+W('nfpa25', 'NFPA 25', 'NFPA 25', 'NFPA 25',
+  'Standard for testing sprinklers, standpipes and fire pumps', 'Norma para probar rociadores, standpipes y bombas',
+  'The national standard for inspecting, testing and maintaining water-based fire protection systems.',
+  'La norma nacional para inspeccionar, probar y mantener los sistemas contra incendios a base de agua.');
+W('nfpa72', 'NFPA 72', 'NFPA 72', 'NFPA 72',
+  'The national fire alarm code', 'El código nacional de alarmas contra incendios',
+  'The national code for fire alarm systems, including how they are tested.',
+  'El código nacional para sistemas de alarma contra incendios, incluyendo cómo se prueban.');
+W('lafd', 'LAFD', 'LAFD', 'LAFD',
+  'Los Angeles Fire Department', 'Departamento de Bomberos de Los Ángeles',
+  'The fire department for the City of Los Angeles. It enforces Regulation 4.',
+  'El departamento de bomberos de la Ciudad de Los Ángeles. Hace cumplir la Regulación 4.');
+W('ahj', 'AHJ', 'AHJ', 'AHJ',
+  'Authority Having Jurisdiction', 'Autoridad competente (Authority Having Jurisdiction)',
+  'The agency that enforces the fire rules where the building is. In the City of Los Angeles that is the LAFD.',
+  'La agencia que hace cumplir las reglas contra incendios donde está el edificio. En la Ciudad de Los Ángeles es el LAFD.');
+W('psi', 'PSI', 'PSI', 'PSI',
+  'Pounds per square inch', 'Libras por pulgada cuadrada',
+  'How pressure is measured. It is what the gauges read.',
+  'Así se mide la presión. Es lo que marcan los manómetros.');
+W('gpm', 'GPM', 'GPM', 'GPM',
+  'Gallons per minute', 'Galones por minuto',
+  'How flow is measured: how much water is moving.',
+  'Así se mide el flujo: cuánta agua está pasando.');
+W('static', 'STATIC', 'Static pressure', 'Presión estática',
+  'Pressure with no water flowing', 'Presión sin agua corriendo',
+  'The gauge reading while everything is closed and still.',
+  'Lo que marca el manómetro cuando todo está cerrado y quieto.');
+W('residual', 'RESIDUAL', 'Residual pressure', 'Presión residual',
+  'Pressure while water is flowing', 'Presión mientras corre el agua',
+  'The gauge reading with the drain or outlet open. It is lower than static.',
+  'Lo que marca el manómetro con el drenaje o la salida abierta. Es más baja que la estática.');
+W('sigalarm', 'ALARM', 'Alarm signal', 'Señal de alarma',
+  'Fire: smoke, heat, a pull station or water flow', 'Incendio: humo, calor, estación manual o flujo de agua',
+  'The panel thinks there is a fire. The horns sound and the fire department is called.',
+  'El panel cree que hay un incendio. Suenan las bocinas y se llama a los bomberos.');
+W('supervisory', 'SUPV', 'Supervisory signal', 'Señal de supervisión',
+  'Part of the fire system is not in its normal position', 'Una parte del sistema no está en su posición normal',
+  'Example: a control valve is being closed. It needs attention but it is not a fire.',
+  'Ejemplo: se está cerrando una válvula de control. Necesita atención, pero no es un incendio.');
+W('trouble', 'TROUBLE', 'Trouble signal', 'Señal de falla (trouble)',
+  'A problem with the alarm system itself', 'Un problema del propio sistema de alarma',
+  'Example: a broken wire, a low battery or lost power.',
+  'Ejemplo: un cable roto, batería baja o falta de corriente.');
+W('deficiency', 'DEFICIENCY', 'Deficiency', 'Deficiencia',
+  'Something that fails the test or does not meet code', 'Algo que no pasa la prueba o no cumple el código',
+  'It goes in the report with a photo and has to be repaired.',
+  'Va en el reporte con foto y se tiene que reparar.');
+W('impairment', 'IMPAIRMENT', 'Impairment', 'Sistema fuera de servicio (impairment)',
+  'A system, or part of one, that is shut off or will not work', 'Un sistema, o una parte, que está cerrado o no funciona',
+  'The building has less protection until it is fixed.',
+  'El edificio tiene menos protección hasta que se arregle.');
+W('wet', 'WET', 'Wet pipe system', 'Sistema de tubería húmeda',
+  'Sprinkler pipes that are always full of water', 'Tubería de rociadores que siempre está llena de agua',
+  'The most common sprinkler system. Water comes out as soon as a head opens.',
+  'El sistema de rociadores más común. El agua sale en cuanto se abre un rociador.');
+W('dry', 'DRY', 'Dry pipe system', 'Sistema de tubería seca',
+  'Sprinkler pipes that hold air until a head opens', 'Tubería de rociadores que tiene aire hasta que se abre un rociador',
+  'Used where pipes could freeze. The air goes out first, then the water follows.',
+  'Se usa donde la tubería se podría congelar. Primero sale el aire y luego llega el agua.');
+W('central', 'CENTRAL', 'Central station', 'Estación central (monitoreo)',
+  'The company that watches the alarm signals 24 hours a day', 'La compañía que vigila las señales de alarma las 24 horas',
+  "When a signal comes in, they call the fire department and the building's contacts.",
+  'Cuando llega una señal, llaman a los bomberos y a los contactos del edificio.');
+
+</script>
+<script>
+(function () {
+'use strict';
+var KEY = 'ace-field-basics-v1';
+var WEBAPP = true; // true only in the installable GitHub Pages build
+// A real photo replaces a drawing: add the card id and the picture's path here, for example
+// PHOTOS.osy = 'photos/osy.jpg'. Cards without a photo keep their drawing.
+var PHOTOS = {};
+
+var byId = {}; CARDS.forEach(function (c) { byId[c.id] = c; });
+var lang = ((navigator.language || 'en').toLowerCase().indexOf('es') === 0) ? 'es' : 'en';
+var prog = {};
+try { var s0 = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s0) { if (s0.lang) lang = s0.lang; if (s0.prog) prog = s0.prog; } } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ lang: lang, prog: prog })); } catch (e) {} }
+
+var T = {
+  appName: ['Field Basics', 'Lo básico del campo'],
+  lead: ['Learn the parts, the tools and the words before your first job.', 'Aprende las partes, las herramientas y las palabras antes de tu primer trabajo.'],
+  learned: ['learned', 'aprendidas'],
+  mix: ['Quick quiz: 10 mixed questions', 'Examen rápido: 10 preguntas mixtas'],
+  draft: ['Draft', 'Borrador'],
+  draftMsg: ['Drawings and wording still need a review by the lead tester.', 'Los dibujos y textos todavía necesitan la revisión del probador líder.'],
+  search: ['Search a part, tool or word', 'Busca una parte, herramienta o palabra'],
+  topics: ['Topics', 'Temas'], cards: ['cards', 'tarjetas'], found: ['Found', 'Resultados'],
+  m_learn: ['Learn', 'Aprender'], m_cards: ['Cards', 'Tarjetas'], m_quiz: ['Quiz', 'Examen'], m_match: ['Match', 'Parejas'],
+  tapCard: ['Tap a picture to see what it is.', 'Toca una imagen para ver qué es.'],
+  does: ['What it does', 'Qué hace'], means: ['What it means', 'Qué significa'], remember: ['Remember', 'Recuerda'],
+  otherLang: ['Español', 'English'],
+  close: ['Close', 'Cerrar'], prev: ['Previous', 'Anterior'], next: ['Next', 'Siguiente'],
+  stLearned: ['Learned', 'Aprendida'], stLearning: ['Still learning', 'Aprendiendo'],
+  markL: ['Mark as learned', 'Marcar como aprendida'], markU: ['Mark as not learned', 'Marcar como pendiente'],
+  fcHint: ['Tap the card to see the answer', 'Toca la tarjeta para ver la respuesta'],
+  fcAgain: ['Still learning', 'Todavía no'], fcKnow: ['I know it', 'Ya me la sé'],
+  fcSideN: ['Show the name first', 'Mostrar el nombre primero'], fcSideP: ['Show the picture first', 'Mostrar la imagen primero'],
+  fcDone: ['Deck finished', 'Terminaste el mazo'], fcDoneMsg: ['You knew {a} of {b} on the first try.', 'Supiste {a} de {b} al primer intento.'],
+  again: ['Go again', 'Otra vez'], toQuiz: ['Take the quiz', 'Hacer el examen'],
+  qWhat: ['What is this?', '¿Qué es esto?'], qTap: ['Tap the picture of:', 'Toca la imagen de:'],
+  qDoes: ['Which one does this?', '¿Cuál hace esto?'], qMean: ['What does this mean?', '¿Qué significa esto?'],
+  qWord: ['Which word means this?', '¿Qué palabra significa esto?'],
+  right: ['Correct', 'Correcto'], wrong: ['Not quite', 'Casi'],
+  qOf: ['Question {a} of {b}', 'Pregunta {a} de {b}'], seeScore: ['See my score', 'Ver mi resultado'],
+  score: ['Your score', 'Tu resultado'], missed: ['Review these', 'Repasa estas'], perfect: ['All correct. Nice work.', 'Todo correcto. Buen trabajo.'],
+  home: ['Back to topics', 'Volver a los temas'],
+  mtHint: ['Tap a picture, then its name.', 'Toca una imagen y luego su nombre.'],
+  mtHintW: ['Tap a word, then its meaning.', 'Toca una palabra y luego su significado.'],
+  mtRound: ['Round {a} of {b}', 'Ronda {a} de {b}'], mtDone: ['All matched', 'Todo emparejado'],
+  mtTries: ['{a} pairs in {b} tries.', '{a} parejas en {b} intentos.'], nextRound: ['Next round', 'Siguiente ronda'],
+  mixTitle: ['Quick quiz', 'Examen rápido'],
+  reset: ['Reset my progress', 'Borrar mi progreso'], resetAsk: ['Tap again to erase everything', 'Toca otra vez para borrar todo'],
+  noRes: ['Nothing found.', 'No se encontró nada.'],
+  instTitle: ['Install the app', 'Instala la app'],
+  instLead: ['Put ACE Basics on your home screen. It opens like an app and works with no signal.', 'Pon ACE Basics en tu pantalla de inicio. Abre como una app y funciona sin señal.'],
+  instBtn: ['Install', 'Instalar'], instIos1: ['Tap the Share button', 'Toca el botón Compartir'],
+  instIos2: ['Tap “Add to Home Screen”', 'Toca “Agregar a inicio”'],
+  instIos3: ['Open ACE Basics from your home screen', 'Abre ACE Basics desde tu pantalla de inicio'], instLater: ['Not now', 'Ahora no']
+};
+function li() { return lang === 'en' ? 0 : 1; }
+function L(a) { return a[li()]; }
+function t(k, a, b) { return T[k][li()].replace('{a}', a).replace('{b}', b); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function box(c) { return prog[c.id] || 0; }
+function learned(c) { return box(c) >= 2; }
+function setBox(c, b) { prog[c.id] = Math.max(0, Math.min(3, b)); save(); }
+function byNeed(list) { return shuffle(list).sort(function (a, b) { return box(a) - box(b); }); }
+
+var IC = {
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  go: '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  ok: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  say: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>'
+};
+
+function pic(c, quiet) {
+  var lab = quiet ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(L(c.n)) + '"';
+  var inner;
+  if (PHOTOS[c.id]) inner = '<img src="' + esc(PHOTOS[c.id]) + '" alt="' + (quiet ? '' : esc(L(c.n))) + '">';
+  else if (c.ab) {
+    var n = c.ab.length, fs = n <= 4 ? 60 : n <= 6 ? 46 : n <= 8 ? 36 : 27;
+    inner = '<svg class="pic" viewBox="0 0 200 150" ' + lab + '><rect class="tb" x="12" y="22" width="176" height="106" rx="10"/><rect class="tl" x="30" y="106" width="140" height="5"/><text class="tt" x="100" y="' + Math.round(70 + fs * 0.33) + '" text-anchor="middle" font-size="' + fs + '">' + esc(c.ab) + '</text></svg>';
+  } else inner = '<svg class="pic" viewBox="0 0 200 150" ' + lab + '>' + (P[c.id] || '') + '</svg>';
+  return '<div class="placard">' + inner + '</div>';
+}
+function langSw() {
+  return '<div class="lang" role="group" aria-label="Language / Idioma">' +
+    '<button type="button" data-act="lang" data-l="en" aria-pressed="' + (lang === 'en') + '">EN</button>' +
+    '<button type="button" data-act="lang" data-l="es" aria-pressed="' + (lang === 'es') + '">ES</button></div>';
+}
+function otherName(c) {
+  var o = c.n[1 - li()];
+  if (o === L(c.n)) return '';
+  return '<p class="other">' + t('otherLang') + ': <b>' + esc(o) + '</b></p>';
+}
+function tip(c) { return c.m ? '<p class="tip"><b>' + t('remember') + '</b>' + esc(L(c.m)) + '</p>' : ''; }
+var canSay = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+function sayBtns(c) {
+  if (!canSay) return '';
+  return '<div class="says"><button type="button" class="say" data-act="say" data-id="' + c.id + '" data-l="en">' + IC.say + 'English</button>' +
+    '<button type="button" class="say" data-act="say" data-id="' + c.id + '" data-l="es">' + IC.say + 'Español</button></div>';
+}
+function speak(c, l) {
+  try {
+    var txt = c.n[l === 'en' ? 0 : 1];
+    if (l === 'es') txt = txt.replace(/\s*\([^)]*\)/g, ''); else txt = txt.replace(/&/g, ' and ');
+    var u = new SpeechSynthesisUtterance(txt); u.lang = l === 'es' ? 'es-MX' : 'en-US'; u.rate = 0.9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+var app = document.getElementById('app'), sheet = document.getElementById('sheet');
+var S = { render: function () {} };
+var D = null; // open detail: { list, i }
+
+/* ---------- web app only: offer to install on the home screen ---------- */
+var installEvt = null, installed = false, noInstall = false;
+try { noInstall = localStorage.getItem('ace-basics-noinstall') === '1'; } catch (e) {}
+try { installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
+var IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var SHARE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 11h-1"/></svg>';
+function instInner() {
+  if (!WEBAPP || installed || noInstall) return '';
+  var h = '<div class="inst"><h2>' + t('instTitle') + '</h2><p>' + t('instLead') + '</p>';
+  if (installEvt) h += '<button type="button" class="btn-main" data-act="install">' + t('instBtn') + '</button>';
+  else if (IOS) h += '<ol><li><span class="n">1</span><span>' + t('instIos1') + '</span>' + SHARE + '</li><li><span class="n">2</span><span>' + t('instIos2') + '</span></li><li><span class="n">3</span><span>' + t('instIos3') + '</span></li></ol>';
+  else return '';
+  return h + '<button type="button" class="reset" style="margin-top:0" data-act="noinstall">' + t('instLater') + '</button></div>';
+}
+function instWrap() { var i = instInner(); return '<div id="instBox"' + (i ? '' : ' hidden') + '>' + i + '</div>'; }
+function paintInst() { var el = document.getElementById('instBox'), i = instInner(); if (el) { el.innerHTML = i; el.hidden = !i; } }
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; paintInst(); });
+window.addEventListener('appinstalled', function () { installEvt = null; installed = true; paintInst(); });
+function doInstall() {
+  var e = installEvt; if (!e) return;
+  installEvt = null;
+  try { e.prompt(); if (e.userChoice) e.userChoice.then(function (c) { if (c && c.outcome === 'accepted') installed = true; paintInst(); }, paintInst); } catch (x) { paintInst(); }
+}
+
+/* ---------- home ---------- */
+function vHome() { S = { q: '', render: rHome }; rHome(); }
+function rHome() {
+  var N = CARDS.length, n = CARDS.filter(learned).length;
+  app.innerHTML =
+    '<header class="home-top"><div class="wrap">' +
+      '<div class="brand-row"><div class="brand"><span class="mark">ACE</span>ACE Fire LA</div>' + langSw() + '</div>' +
+      '<h1>' + t('appName') + '</h1><p class="lead">' + t('lead') + '</p>' +
+      '<div class="overall"><div class="track"><i style="width:' + (100 * n / N) + '%"></i></div><span>' + n + ' / ' + N + ' ' + t('learned') + '</span></div>' +
+      '<a class="btn-main" href="#mix">' + t('mix') + '</a>' +
+      '<p class="draft"><b>' + t('draft') + '</b>' + t('draftMsg') + '</p>' +
+    '</div></header>' +
+    '<main class="wrap home-list">' + instWrap() +
+      '<div class="search"><input id="q" type="search" autocomplete="off" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '"></div>' +
+      '<div id="results" class="home-list" style="padding:0"></div>' +
+      '<h2 class="group">' + t('topics') + '</h2>' +
+      TOPICS.map(function (tp) {
+        var cs = CARDS.filter(function (c) { return c.t === tp.id; }), k = cs.filter(learned).length;
+        return '<a class="row" href="#' + tp.id + '"><span class="thumb">' + pic(byId[tp.icon], true) + '</span><span class="txt"><span class="ttl">' + esc(L(tp.n)) + '</span>' +
+          '<span class="meta">' + esc(L(tp.b)) + '</span><span class="meta">' + k + ' / ' + cs.length + ' ' + t('learned') + '</span>' +
+          '<span class="track"><i style="width:' + (100 * k / cs.length) + '%"></i></span></span>' + IC.go + '</a>';
+      }).join('') +
+      '<button type="button" class="reset" data-act="reset">' + t(S.resetArmed ? 'resetAsk' : 'reset') + '</button>' +
+    '</main>';
+  var q = document.getElementById('q'); q.value = S.q; rResults();
+}
+function rResults() {
+  var el = document.getElementById('results'); if (!el) return;
+  var q = S.q.trim().toLowerCase();
+  if (q.length < 2) { el.innerHTML = ''; S.found = []; return; }
+  var f = CARDS.filter(function (c) { return (c.n[0] + ' ' + c.n[1] + ' ' + (c.ab || '')).toLowerCase().indexOf(q) >= 0; });
+  S.found = f;
+  el.innerHTML = '<h2 class="group">' + t('found') + '</h2>' + (f.length ? f.map(function (c, i) {
+    return '<button type="button" class="row" data-act="open" data-src="found" data-i="' + i + '"><span class="thumb">' + pic(c, true) + '</span><span class="txt"><span class="ttl">' + esc(L(c.n)) + '</span><span class="meta">' + esc(c.n[1 - li()]) + '</span></span>' + IC.go + '</button>';
+  }).join('') : '<p class="hint">' + t('noRes') + '</p>');
+}
+
+/* ---------- topic ---------- */
+function vTopic(tp, mode) {
+  var cards = CARDS.filter(function (c) { return c.t === tp.id; });
+  S = { tp: tp, mode: mode, cards: cards, render: rTopic };
+  if (mode === 'cards') fcStart(); else if (mode === 'quiz') qzStart(cards); else if (mode === 'match') mtStart();
+  rTopic();
+}
+function rTopic() {
+  var tp = S.tp, mode = S.mode;
+  var body = mode === 'cards' ? fcHTML() : mode === 'quiz' ? qzHTML() : mode === 'match' ? mtHTML() : learnHTML();
+  app.innerHTML =
+    '<div class="bar"><div class="wrap"><a class="back" href="#">' + IC.back + t('topics') + '</a>' + langSw() + '</div></div>' +
+    '<main class="wrap topic"><h1>' + esc(L(tp.n)) + '</h1>' +
+    '<nav class="modes">' + ['learn', 'cards', 'quiz', 'match'].map(function (m) {
+      return '<a href="#' + tp.id + (m === 'learn' ? '' : '-' + m) + '"' + (m === mode ? ' aria-current="page"' : '') + '>' + t('m_' + m) + '</a>';
+    }).join('') + '</nav><section id="mode">' + body + '</section></main>';
+}
+function learnHTML() {
+  return '<p class="hint">' + t('tapCard') + '</p><div class="grid">' + S.cards.map(function (c, i) {
+    return '<button type="button" class="tile" data-act="open" data-src="cards" data-i="' + i + '">' + pic(c) + '<span class="nm">' + esc(L(c.n)) + '</span>' +
+      (learned(c) ? '<span class="badge" title="' + esc(t('stLearned')) + '">' + IC.ok + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+
+/* ---------- flashcards ---------- */
+function fcStart() {
+  var q = byNeed(S.cards), nf = S.fc ? S.fc.nameFirst : false;
+  S.fc = { queue: q, total: q.length, done: 0, first: 0, seen: {}, flipped: false, nameFirst: nf };
+}
+function backHTML(c) {
+  return '<h2 class="name">' + esc(L(c.n)) + '</h2>' + otherName(c) + (c.x ? '<p class="short">' + esc(L(c.x)) + '</p>' : '') + '<p>' + esc(L(c.d)) + '</p>' + tip(c);
+}
+function fcHTML() {
+  var f = S.fc;
+  if (!f.queue.length) {
+    return '<div class="end"><p class="q-count">' + t('fcDone') + '</p><p class="score">' + f.first + ' / ' + f.total + '</p><p>' + t('fcDoneMsg', f.first, f.total) + '</p>' +
+      '<button type="button" class="btn-main" data-act="fc-restart">' + t('again') + '</button><a class="btn-2" href="#' + S.tp.id + '-quiz">' + t('toQuiz') + '</a></div>';
+  }
+  var c = f.queue[0], card;
+  if (!f.flipped) {
+    card = f.nameFirst
+      ? '<p class="big-name">' + esc(L(c.n)) + '</p><p class="tap">' + t('fcHint') + '</p>'
+      : pic(c, true) + (c.ab ? '<p class="big-name" style="font-size:28px">' + esc(L(c.n)) + '</p>' : '') + '<p class="tap">' + t('fcHint') + '</p>';
+  } else {
+    card = '<div class="small">' + pic(c, true) + '</div>' + backHTML(c);
+  }
+  return '<div class="fc-top"><span>' + (f.done + 1) + ' / ' + f.total + '</span><button type="button" class="link" data-act="fc-side">' + t(f.nameFirst ? 'fcSideP' : 'fcSideN') + '</button></div>' +
+    '<div class="flash ' + (f.flipped ? 'back-side' : 'front') + '" role="button" tabindex="0" data-act="fc-flip">' + card + '</div>' +
+    (f.flipped ? sayBtns(c) + '<div class="pair"><button type="button" class="btn-2" data-act="fc-again">' + t('fcAgain') + '</button><button type="button" class="btn-2 btn-ok" data-act="fc-know">' + t('fcKnow') + '</button></div>' : '');
+}
+
+/* ---------- quiz ---------- */
+function qzStart(pool) {
+  var pick = shuffle(byNeed(pool).slice(0, Math.min(10, pool.length)));
+  S.qz = { i: 0, score: 0, ans: null, missed: [], pool: pool, qs: pick.map(function (c) {
+    var types = c.x ? ['t2x', 'x2t'] : ['p2n', 'p2n', 'n2p', 'd2n'];
+    var others = shuffle(CARDS.filter(function (o) { return o.t === c.t && o.id !== c.id; })).slice(0, 3);
+    return { c: c, type: types[Math.floor(Math.random() * types.length)], opts: shuffle([c].concat(others)) };
+  }) };
+}
+function nameOpt(c) {
+  var main = L(c.n), sub = (lang === 'es' && c.n[0] !== c.n[1] && main.indexOf('(') < 0) ? '<span class="sub">' + esc(c.n[0]) + '</span>' : '';
+  return '<span>' + esc(main) + '</span>' + sub;
+}
+function qzHTML() {
+  var z = S.qz;
+  if (z.i >= z.qs.length) {
+    var n = z.qs.length;
+    return '<div class="end"><p class="q-count">' + t('score') + '</p><p class="score">' + z.score + ' / ' + n + '</p>' +
+      (z.missed.length ? '<h2 class="group">' + t('missed') + '</h2>' + z.missed.map(function (c, i) {
+        return '<button type="button" class="row" data-act="open" data-src="missed" data-i="' + i + '"><span class="thumb">' + pic(c, true) + '</span><span class="txt"><span class="ttl">' + esc(L(c.n)) + '</span><span class="meta">' + esc(L(c.x || c.d)) + '</span></span>' + IC.go + '</button>';
+      }).join('') : '<p>' + t('perfect') + '</p>') +
+      '<button type="button" class="btn-main" data-act="qz-restart">' + t('again') + '</button><a class="btn-2" href="#">' + t('home') + '</a></div>';
+  }
+  var q = z.qs[z.i], c = q.c, a = z.ans, prompt, body;
+  if (q.type === 'p2n') { prompt = t('qWhat'); body = '<div class="q-pic">' + pic(c, true) + '</div>'; }
+  else if (q.type === 'n2p') { prompt = t('qTap'); body = '<p class="q-text term">' + esc(L(c.n)) + '</p>'; }
+  else if (q.type === 'd2n') { prompt = t('qDoes'); body = '<p class="q-text">' + esc(L(c.d)) + '</p>'; }
+  else if (q.type === 't2x') { prompt = t('qMean'); body = '<p class="q-text term">' + esc(L(c.n)) + '</p>'; }
+  else { prompt = t('qWord'); body = '<p class="q-text">' + esc(L(c.x)) + '</p>'; }
+  var opts = q.opts.map(function (o) {
+    var cls = a ? (o.id === c.id ? ' right' : o.id === a ? ' wrong' : ' dim') : '';
+    var inner = q.type === 'n2p' ? pic(o, true) : q.type === 't2x' ? '<span>' + esc(L(o.x)) + '</span>' : nameOpt(o);
+    return '<button type="button" class="opt' + cls + '" data-act="qz-pick" data-id="' + o.id + '"' + (a ? ' disabled' : '') + (q.type === 'n2p' ? ' aria-label="' + (a ? esc(L(o.n)) : '?') + '"' : '') + '>' + inner + '</button>';
+  }).join('');
+  var ok = a === c.id;
+  return '<p class="q-count">' + t('qOf', z.i + 1, z.qs.length) + '</p><h2 class="q-prompt">' + prompt + '</h2>' + body +
+    '<div class="opts' + (q.type === 'n2p' ? ' pics' : '') + '">' + opts + '</div>' +
+    (a ? '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="fb"><b>' + t(ok ? 'right' : 'wrong') + '</b>' + esc(L(c.n)) + (c.x ? ': ' + esc(L(c.x)) + '. ' : '. ') + esc(L(c.d)) + '</div>' +
+      '<button type="button" class="btn-main" data-act="qz-next">' + (z.i === z.qs.length - 1 ? t('seeScore') : t('next')) + '</button>' : '');
+}
+function vMix() { S = { mix: true, render: rMix }; qzStart(CARDS); rMix(); }
+function rMix() {
+  app.innerHTML = '<div class="bar"><div class="wrap"><a class="back" href="#">' + IC.back + t('topics') + '</a>' + langSw() + '</div></div>' +
+    '<main class="wrap topic"><h1>' + t('mixTitle') + '</h1><section id="mode">' + qzHTML() + '</section></main>';
+}
+
+/* ---------- match ---------- */
+function mtStart() {
+  var list = byNeed(S.cards), rounds = [];
+  for (var i = 0; i < list.length; i += 5) rounds.push(list.slice(i, i + 5));
+  var last = rounds[rounds.length - 1];
+  if (rounds.length > 1 && last.length < 5) {
+    shuffle(list.filter(function (c) { return last.indexOf(c) < 0; })).slice(0, 5 - last.length).forEach(function (c) { last.push(c); });
+  }
+  S.mt = { rounds: rounds, r: 0, tries: 0, pairs: 0 }; mtRound();
+}
+function mtRound() {
+  var m = S.mt; m.left = shuffle(m.rounds[m.r]); m.right = shuffle(m.rounds[m.r]); m.done = {}; m.selL = m.selR = null; m.bad = null;
+}
+function mtHTML() {
+  var m = S.mt, words = S.tp.id === 'words';
+  var all = Object.keys(m.done).length === m.left.length, lastR = m.r === m.rounds.length - 1;
+  function cls(id, side) {
+    return (m.done[id] ? ' done' : '') + ((side === 'L' ? m.selL : m.selR) === id ? ' sel' : '') + (m.bad && m.bad[side === 'L' ? 0 : 1] === id ? ' bad' : '');
+  }
+  var left = m.left.map(function (c) {
+    return '<button type="button" class="m' + (words ? ' txt' : '') + cls(c.id, 'L') + '" data-act="mt-l" data-id="' + c.id + '"' + (m.done[c.id] ? ' disabled' : '') + '>' + (words ? esc(L(c.n)) : pic(c, true)) + '</button>';
+  }).join('');
+  var right = m.right.map(function (c) {
+    return '<button type="button" class="m txt' + cls(c.id, 'R') + '" data-act="mt-r" data-id="' + c.id + '"' + (m.done[c.id] ? ' disabled' : '') + '>' + esc(L(words ? c.x : c.n)) + '</button>';
+  }).join('');
+  return '<div class="fc-top"><span>' + t('mtRound', m.r + 1, m.rounds.length) + '</span></div><p class="hint">' + t(words ? 'mtHintW' : 'mtHint') + '</p>' +
+    '<div class="match"><div class="col">' + left + '</div><div class="col">' + right + '</div></div>' +
+    (all ? (lastR
+      ? '<div class="fb ok"><b>' + t('mtDone') + '</b>' + t('mtTries', m.pairs, m.tries) + '</div><button type="button" class="btn-main" data-act="mt-restart">' + t('again') + '</button><a class="btn-2" href="#' + S.tp.id + '-quiz">' + t('toQuiz') + '</a>'
+      : '<button type="button" class="btn-main" data-act="mt-next">' + t('nextRound') + '</button>') : '');
+}
+function mtCheck() {
+  var m = S.mt;
+  if (m.selL && m.selR) {
+    m.tries++;
+    if (m.selL === m.selR) { m.done[m.selL] = 1; m.pairs++; }
+    else { m.bad = [m.selL, m.selR]; setTimeout(function () { if (S.mt === m && m.bad) { m.bad = null; S.render(); } }, 600); }
+    m.selL = m.selR = null;
+  }
+  S.render();
+}
+
+/* ---------- detail sheet ---------- */
+function openSheet(list, i) { D = { list: list, i: i }; rSheet(); sheet.hidden = false; sheet.scrollTop = 0; document.body.style.overflow = 'hidden'; var b = sheet.querySelector('[data-act="sh-close"]'); if (b) b.focus(); }
+function closeSheet() { D = null; sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; try { speechSynthesis.cancel(); } catch (e) {} S.render(); }
+function rSheet() {
+  var c = D.list[D.i], n = D.list.length;
+  sheet.setAttribute('aria-label', L(c.n));
+  sheet.innerHTML = '<div class="sheet-in"><div class="sheet-bar"><button type="button" class="back" style="border:0;background:transparent" data-act="sh-close">' + IC.back + t('close') + '</button><span>' + (D.i + 1) + ' / ' + n + '</span></div>' +
+    pic(c) +
+    '<div class="body"><h2 class="name">' + esc(L(c.n)) + '</h2>' + otherName(c) + sayBtns(c) + '</div>' +
+    '<div class="body"><h3>' + t(c.x ? 'means' : 'does') + '</h3>' + (c.x ? '<p class="short">' + esc(L(c.x)) + '</p>' : '') + '<p>' + esc(L(c.d)) + '</p>' + tip(c) + '</div>' +
+    '<div class="state"><span class="pill' + (learned(c) ? ' ok' : '') + '">' + (learned(c) ? IC.ok + t('stLearned') : t('stLearning')) + '</span>' +
+    '<button type="button" class="link" data-act="sh-mark">' + t(learned(c) ? 'markU' : 'markL') + '</button></div>' +
+    (n > 1 ? '<div class="pair"><button type="button" class="btn-2" data-act="sh-prev">' + t('prev') + '</button><button type="button" class="btn-2" data-act="sh-next">' + t('next') + '</button></div>' : '') +
+    '</div>';
+}
+
+/* ---------- events ---------- */
+function act(a, el) {
+  var id = el.getAttribute('data-id'), c = id ? byId[id] : null, f = S.fc, z = S.qz, m = S.mt;
+  switch (a) {
+    case 'lang': lang = el.getAttribute('data-l'); document.documentElement.lang = lang; save(); S.render(); if (D) rSheet(); break;
+    case 'say': speak(c, el.getAttribute('data-l')); break;
+    case 'install': doInstall(); break;
+    case 'noinstall': noInstall = true; try { localStorage.setItem('ace-basics-noinstall', '1'); } catch (e) {} paintInst(); break;
+    case 'reset':
+      if (S.resetArmed) { prog = {}; save(); S.resetArmed = false; } else S.resetArmed = true;
+      S.render(); break;
+    case 'open':
+      var src = el.getAttribute('data-src'), list = src === 'found' ? S.found : src === 'missed' ? z.missed : S.cards;
+      openSheet(list, +el.getAttribute('data-i')); break;
+    case 'sh-close': closeSheet(); break;
+    case 'sh-prev': D.i = (D.i - 1 + D.list.length) % D.list.length; rSheet(); sheet.scrollTop = 0; break;
+    case 'sh-next': D.i = (D.i + 1) % D.list.length; rSheet(); sheet.scrollTop = 0; break;
+    case 'sh-mark': var dc = D.list[D.i]; setBox(dc, learned(dc) ? 0 : 2); rSheet(); break;
+    case 'fc-flip': f.flipped = !f.flipped; S.render(); break;
+    case 'fc-side': f.nameFirst = !f.nameFirst; f.flipped = false; S.render(); break;
+    case 'fc-know': var k = f.queue.shift(); if (!f.seen[k.id]) f.first++; setBox(k, box(k) + 1); f.done++; f.flipped = false; S.render(); break;
+    case 'fc-again': var g = f.queue.shift(); f.seen[g.id] = 1; setBox(g, 0); f.queue.push(g); f.flipped = false; S.render(); break;
+    case 'fc-restart': fcStart(); S.render(); break;
+    case 'qz-pick':
+      if (z.ans) break;
+      var q = z.qs[z.i]; z.ans = id;
+      if (id === q.c.id) { z.score++; setBox(q.c, box(q.c) + 1); } else { z.missed.push(q.c); setBox(q.c, 0); }
+      S.render(); var fb = document.getElementById('fb'); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: 'nearest' }); break;
+    case 'qz-next': z.i++; z.ans = null; S.render(); window.scrollTo(0, 0); break;
+    case 'qz-restart': qzStart(z.pool); S.render(); window.scrollTo(0, 0); break;
+    case 'mt-l': m.selL = m.selL === id ? null : id; mtCheck(); break;
+    case 'mt-r': m.selR = m.selR === id ? null : id; mtCheck(); break;
+    case 'mt-next': m.r++; mtRound(); S.render(); break;
+    case 'mt-restart': mtStart(); S.render(); break;
+  }
+}
+document.addEventListener('click', function (e) {
+  var el = e.target.closest ? e.target.closest('[data-act]') : null; if (!el) return;
+  if (el.getAttribute('data-act') !== 'reset' && S.resetArmed) S.resetArmed = false;
+  act(el.getAttribute('data-act'), el);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && D) { closeSheet(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); act(e.target.getAttribute('data-act'), e.target); }
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value; rResults(); } });
+
+function route() {
+  if (D) { D = null; sheet.hidden = true; sheet.innerHTML = ''; document.body.style.overflow = ''; }
+  try { speechSynthesis.cancel(); } catch (e) {}
+  var h = (location.hash || '').slice(1);
+  window.scrollTo(0, 0);
+  if (h === 'mix') return vMix();
+  var parts = h.split('-'), tp = TOPICS.filter(function (x) { return x.id === parts[0]; })[0];
+  if (!tp) return vHome();
+  vTopic(tp, ['cards', 'quiz', 'match'].indexOf(parts[1]) >= 0 ? parts[1] : 'learn');
+}
+window.addEventListener('hashchange', route);
+document.documentElement.lang = lang;
+route();
+if (WEBAPP && 'serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+})();
+</script>
+</body>
+</html>
