@@ -172,6 +172,7 @@ svg { display: block; }
 .end { display: flex; flex-direction: column; gap: 12px; }
 
 /* final test */
+.row.test .num { flex: none; width: 76px; height: 57px; border-radius: 10px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; }
 .track.flat { flex: none; }
 .opt.chosen { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
 .btn-main:disabled { opacity: .4; cursor: default; }
@@ -280,7 +281,11 @@ var T = {
   labDoes: ['What it does', 'Qué hace'], labMeans: ['Meaning', 'Significado'], labName: ['Name', 'Nombre'], labWord: ['Word', 'Palabra'],
   pick: ['Choose the answer', 'Elige la respuesta'], pickPic: ['Choose the picture', 'Elige la imagen'],
   finalTitle: ['Final test', 'Examen final'],
-  finalHome: ['Final test: 40 questions, recorded', 'Examen final: 40 preguntas, se registra'],
+  prelimTitle: ['Preliminary test', 'Examen preliminar'],
+  testsHead: ['Recorded tests', 'Exámenes registrados'],
+  prelimWhen: ['Before your first day in the field', 'Antes de tu primer día en campo'],
+  finalWhen: ['After about a month in the field', 'Después de más o menos un mes en campo'],
+  testMeta: ['{a} questions · {b} to pass', '{a} preguntas · {b} para aprobar'],
   finalLead: ['{a} questions from every topic. You need {b} right (80%) to pass. The answers are shown at the end.', '{a} preguntas de todos los temas. Necesitas {b} correctas (80%) para aprobar. Las respuestas se muestran al final.'],
   finalRec: ['Your name, score, date and time are sent to ACE Fire LA.', 'Tu nombre, resultado, fecha y hora se envían a ACE Fire LA.'],
   finalName: ['First and last name', 'Nombre y apellido'], finalNameErr: ['Type your first and last name.', 'Escribe tu nombre y apellido.'],
@@ -451,13 +456,19 @@ function rHome() {
       '<h1>' + t('appName') + '</h1><p class="lead">' + t('lead') + '</p>' +
       '<div class="overall"><div class="track"><i style="width:' + (100 * n / N) + '%"></i></div><span>' + n + ' / ' + N + ' ' + t('learned') + '</span></div>' +
       '<a class="btn-main" href="#mix">' + t('mix') + '</a>' +
-      '<a class="btn-2" href="#final">' + t('finalHome') + '</a>' +
-      (outbox().length ? '<p class="hint" id="pending">' + t('pending', outbox().length) + '</p>' : '') +
+
       '<p class="draft"><b>' + t('draft') + '</b>' + t('draftMsg') + '</p>' +
     '</div></header>' +
     '<main class="wrap home-list">' + instWrap() +
       '<div class="search"><input id="q" type="search" autocomplete="off" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '"></div>' +
       '<div id="results" class="home-list" style="padding:0"></div>' +
+      '<h2 class="group">' + t('testsHead') + '</h2>' +
+      ['prelim', 'final'].map(function (k) {
+        var n = Math.min(TESTS[k].n, CARDS.length);
+        return '<a class="row test" href="#' + k + '"><span class="num">' + n + '</span><span class="txt"><span class="ttl">' + t(k + 'Title') + '</span>' +
+          '<span class="meta">' + t(k + 'When') + '</span><span class="meta">' + t('testMeta', n, Math.ceil(n * FINAL_PASS)) + '</span></span>' + IC.go + '</a>';
+      }).join('') +
+      (outbox().length ? '<p class="hint" id="pending">' + t('pending', outbox().length) + '</p>' : '') +
       '<h2 class="group">' + t('topics') + '</h2>' +
       TOPICS.map(function (tp) {
         var cs = CARDS.filter(function (c) { return c.t === tp.id; }), k = cs.filter(learned).length;
@@ -582,7 +593,8 @@ function qzHTML() {
 }
 /* ---------- final test: 40 mixed questions, result sent to ACE ---------- */
 var RESULTS_URL = '/*RESULTS_URL*/'; // where finished tests are sent; empty in the Claude page
-var FINAL_N = 40, FINAL_PASS = 0.8, OUTBOX = 'ace-basics-outbox', NAMEKEY = 'ace-basics-name';
+var TESTS = { prelim: { n: 25 }, final: { n: 40 } }; // both are recorded; same 80% pass mark
+var FINAL_PASS = 0.8, OUTBOX = 'ace-basics-outbox', NAMEKEY = 'ace-basics-name';
 function outbox() { try { var a = JSON.parse(localStorage.getItem(OUTBOX) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function setOutbox(a) { try { localStorage.setItem(OUTBOX, JSON.stringify(a)); } catch (e) {} }
 var flushing = false, rejected = {};
@@ -602,25 +614,26 @@ function flush() {
     })
     .catch(function () { flushing = false; sendChanged(); });
 }
-function finalPick() {
+function finalPick(want) {
   var per = TOPICS.map(function (tp) {
-    var cs = CARDS.filter(function (c) { return c.t === tp.id; }), exact = cs.length * FINAL_N / CARDS.length;
+    var cs = CARDS.filter(function (c) { return c.t === tp.id; }), exact = cs.length * want / CARDS.length;
     return { cs: cs, n: Math.floor(exact), frac: exact - Math.floor(exact) };
   });
-  var left = Math.min(FINAL_N, CARDS.length) - per.reduce(function (a, x) { return a + x.n; }, 0);
+  var left = Math.min(want, CARDS.length) - per.reduce(function (a, x) { return a + x.n; }, 0);
   per.slice().sort(function (a, b) { return b.frac - a.frac; }).slice(0, left).forEach(function (x) { x.n++; });
   var out = []; per.forEach(function (x) { out = out.concat(shuffle(x.cs).slice(0, x.n)); });
   return shuffle(out);
 }
-function vFinal() {
+function vFinal(kind) {
   var nm = ''; try { nm = localStorage.getItem(NAMEKEY) || ''; } catch (e) {}
-  S = { final: { stage: 'intro', name: nm, err: false }, render: rFinal }; rFinal();
+  S = { final: { kind: kind, stage: 'intro', name: nm, err: false }, render: rFinal }; rFinal();
 }
 function fnStart() {
   var el = document.getElementById('fname'), name = (el ? el.value : '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!/\S+\s+\S+/.test(name)) { S.final.name = name; S.final.err = true; S.render(); var e2 = document.getElementById('fname'); if (e2) e2.focus(); return; }
   try { localStorage.setItem(NAMEKEY, name); } catch (e) {}
-  S.final = { stage: 'run', name: name, qs: finalPick().map(mkQ), i: 0, pick: null, answers: [], t0: Date.now() };
+  var kind = S.final.kind;
+  S.final = { kind: kind, stage: 'run', name: name, qs: finalPick(TESTS[kind].n).map(mkQ), i: 0, pick: null, answers: [], t0: Date.now() };
   S.render(); window.scrollTo(0, 0);
 }
 function fnFinish() {
@@ -631,14 +644,14 @@ function fnFinish() {
   f.recId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   if (RESULTS_URL) {
     var box = outbox();
-    box.push({ id: f.recId, name: f.name, score: score, total: f.qs.length, minutes: f.mins, lang: lang, missed: missed.map(function (c) { return c.n[0]; }).join('; ') });
+    box.push({ id: f.recId, test: f.kind, name: f.name, score: score, total: f.qs.length, minutes: f.mins, lang: lang, missed: missed.map(function (c) { return c.n[0]; }).join('; ') });
     setOutbox(box); flush();
   }
 }
 function rFinal() {
-  var f = S.final, n = f.qs ? f.qs.length : Math.min(FINAL_N, CARDS.length), need = Math.ceil(n * FINAL_PASS), body;
+  var f = S.final, n = f.qs ? f.qs.length : Math.min(TESTS[f.kind].n, CARDS.length), need = Math.ceil(n * FINAL_PASS), body;
   if (f.stage === 'intro') {
-    body = '<p>' + t('finalLead', n, need) + '</p><p class="hint">' + t(RESULTS_URL ? 'finalRec' : 'notRec') + '</p>' +
+    body = '<p class="q-count">' + t(f.kind === 'prelim' ? 'prelimWhen' : 'finalWhen') + '</p><p>' + t('finalLead', n, need) + '</p><p class="hint">' + t(RESULTS_URL ? 'finalRec' : 'notRec') + '</p>' +
       '<label class="field" for="fname">' + t('finalName') + '<input id="fname" type="text" autocomplete="name" autocapitalize="words" maxlength="60" value="' + esc(f.name) + '"></label>' +
       (f.err ? '<p class="err" role="alert">' + t('finalNameErr') + '</p>' : '') +
       '<button type="button" class="btn-main" data-act="fn-start">' + t('finalStart') + '</button>';
@@ -664,7 +677,7 @@ function rFinal() {
       '<button type="button" class="btn-main" data-act="fn-retake">' + t('retake') + '</button><a class="btn-2" href="#">' + t('home') + '</a></div>';
   }
   app.innerHTML = '<div class="bar"><div class="wrap"><a class="back" href="#">' + IC.back + t('topics') + '</a>' + langSw() + '</div></div>' +
-    '<main class="wrap topic"><h1>' + t('finalTitle') + '</h1><section id="mode">' + body + '</section></main>';
+    '<main class="wrap topic"><h1>' + t(f.kind === 'prelim' ? 'prelimTitle' : 'finalTitle') + '</h1><section id="mode">' + body + '</section></main>';
 }
 
 function vMix() { S = { mix: true, render: rMix }; qzStart(CARDS); rMix(); }
@@ -770,7 +783,7 @@ function act(a, el) {
       ff.answers[ff.i] = ff.pick; ff.pick = null;
       if (ff.i === ff.qs.length - 1) fnFinish(); else ff.i++;
       S.render(); window.scrollTo(0, 0); break;
-    case 'fn-retake': vFinal(); window.scrollTo(0, 0); break;
+    case 'fn-retake': vFinal(S.final.kind); window.scrollTo(0, 0); break;
     case 'mt-l': m.selL = m.selL === id ? null : id; mtCheck(); break;
     case 'mt-r': m.selR = m.selR === id ? null : id; mtCheck(); break;
     case 'mt-next': m.r++; mtRound(); S.render(); break;
@@ -848,7 +861,7 @@ function route() {
   var h = (location.hash || '').slice(1);
   window.scrollTo(0, 0);
   if (h === 'mix') return vMix();
-  if (h === 'final') return vFinal();
+  if (h === 'final' || h === 'prelim') return vFinal(h);
   var parts = h.split('-'), tp = TOPICS.filter(function (x) { return x.id === parts[0]; })[0];
   if (!tp) return vHome();
   vTopic(tp, ['cards', 'quiz', 'match'].indexOf(parts[1]) >= 0 ? parts[1] : 'learn');

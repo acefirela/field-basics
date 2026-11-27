@@ -4,17 +4,18 @@
  */
 
 /**
- * ACE Field Basics: final test results.
+ * ACE Field Basics: test results.
  *
  * The training app (acefirela.github.io/field-basics) sends each finished final test here,
  * and this script adds one row to the "Results" tab of this spreadsheet.
+ * There are two recorded tests: Preliminary (25 questions) and Final (40 questions).
  *
  * Deployed as a web app: Execute as "Me", Who has access "Anyone".
  * After changing this file: Deploy > Manage deployments > edit > Version "New version" > Deploy.
  * That keeps the same web address, so the app does not need to change.
  */
 var SHEET = 'Results';
-var HEAD = ['Date and time', 'Name', 'Score', 'Out of', 'Percent', 'Result', 'Minutes', 'Language', 'Missed', 'Attempt ID'];
+var HEAD = ['Date and time', 'Name', 'Test', 'Score', 'Out of', 'Percent', 'Result', 'Minutes', 'Language', 'Missed', 'Attempt ID'];
 var PASS = 0.8; // 80% to pass
 
 /** Run once from the editor to create the Results tab and approve access. */
@@ -32,10 +33,15 @@ function resultsSheet_() {
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold');
     sh.getRange('A:A').setNumberFormat('mmm d, yyyy h:mm am/pm');
-    sh.getRange('E:E').setNumberFormat('0%');
+    sh.getRange('F:F').setNumberFormat('0%');
     sh.setColumnWidth(1, 170);
     sh.setColumnWidth(2, 200);
-    sh.setColumnWidth(9, 420);
+    sh.setColumnWidth(10, 420);
+  } else if (sh.getRange(1, 3).getValue() !== 'Test') {
+    // Sheet from before there were two tests: add the Test column; every earlier row was a final test.
+    sh.insertColumnAfter(2);
+    sh.getRange(1, 3).setValue('Test').setFontWeight('bold');
+    if (sh.getLastRow() > 1) sh.getRange(2, 3, sh.getLastRow() - 1, 1).setValue('Final');
   }
   return sh;
 }
@@ -79,6 +85,7 @@ function doPost(e) {
     sh.appendRow([
       new Date(),
       name,
+      d.test === 'prelim' ? 'Preliminary' : 'Final',
       score,
       total,
       score / total,
@@ -88,6 +95,7 @@ function doPost(e) {
       clean_(d.missed, 3000),
       id
     ]);
+    sh.getRange(sh.getLastRow(), 1).setNumberFormat('mmm d, yyyy h:mm am/pm');
     return reply_({ ok: true });
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
