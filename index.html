@@ -180,6 +180,17 @@ svg { display: block; }
 .score { font-family: var(--font-display); font-weight: 700; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; }
 .end { display: flex; flex-direction: column; gap: 12px; }
 
+/* final test */
+.track.flat { flex: none; }
+.opt.chosen { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.btn-main:disabled { opacity: .4; cursor: default; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.field input { width: 100%; min-height: 54px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--surface); padding: 0 14px; font-size: 19px; font-weight: 500; }
+.err { color: var(--red-text); font-weight: 600; }
+.verdict { align-self: flex-start; border-radius: 10px; padding: 6px 16px; font-family: var(--font-display); font-weight: 700; font-size: 26px; letter-spacing: .04em; text-transform: uppercase; background: var(--red-soft); color: var(--red-text); }
+.verdict.ok { background: var(--ok-soft); color: var(--ok); }
+.fb.wait { border-left-color: var(--tag); background: var(--surface); }
+
 /* match */
 .match { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
 .match .col { display: grid; gap: 8px; grid-auto-rows: 1fr; }
@@ -802,6 +813,20 @@ var T = {
   hearHint: ['Reads the name and what it does.', 'Lee el nombre y qué hace.'],
   labDoes: ['What it does', 'Qué hace'], labMeans: ['Meaning', 'Significado'], labName: ['Name', 'Nombre'], labWord: ['Word', 'Palabra'],
   pick: ['Choose the answer', 'Elige la respuesta'], pickPic: ['Choose the picture', 'Elige la imagen'],
+  finalTitle: ['Final test', 'Examen final'],
+  finalHome: ['Final test: 40 questions, recorded', 'Examen final: 40 preguntas, se registra'],
+  finalLead: ['{a} questions from every topic. You need {b} right (80%) to pass. The answers are shown at the end.', '{a} preguntas de todos los temas. Necesitas {b} correctas (80%) para aprobar. Las respuestas se muestran al final.'],
+  finalRec: ['Your name, score, date and time are sent to ACE Fire LA.', 'Tu nombre, resultado, fecha y hora se envían a ACE Fire LA.'],
+  finalName: ['First and last name', 'Nombre y apellido'], finalNameErr: ['Type your first and last name.', 'Escribe tu nombre y apellido.'],
+  finalStart: ['Start the test', 'Empezar el examen'], finalFinish: ['Finish the test', 'Terminar el examen'],
+  finalLeave: ['Leaving this screen ends the test without a score.', 'Si sales de esta pantalla, el examen termina sin resultado.'],
+  pass: ['Passed', 'Aprobado'], fail: ['Not passed yet', 'Todavía no aprobado'],
+  finalNeed: ['You need {a} of {b} to pass.', 'Necesitas {a} de {b} para aprobar.'], timeTook: ['{a} min', '{a} min'],
+  sending: ['Sending your result…', 'Enviando tu resultado…'], sent: ['Result recorded.', 'Resultado registrado.'],
+  queued: ['No signal. Your result is saved on this phone and will be sent the next time the app is open with signal.', 'Sin señal. Tu resultado quedó guardado en este teléfono y se enviará la próxima vez que la app esté abierta con señal.'],
+  rejected: ['The result could not be recorded. Show this screen to your lead.', 'No se pudo registrar el resultado. Enséñale esta pantalla a tu líder.'],
+  notRec: ['Practice only: results are recorded in the installed ACE Basics app.', 'Solo práctica: los resultados se registran en la app ACE Basics instalada.'],
+  retake: ['Take it again', 'Volver a hacerlo'], pending: ['{a} result waiting to be sent. It goes out when there is signal.', '{a} resultado pendiente de envío. Se manda cuando haya señal.'],
   swCards: ['Swipe left or right to change cards', 'Desliza a los lados para cambiar de tarjeta'], swNext: ['or swipe left', 'o desliza a la izquierda'],
   fcAgain: ['Still learning', 'Todavía no'], fcKnow: ['I know it', 'Ya me la sé'],
   fcSideN: ['Show the name first', 'Mostrar el nombre primero'], fcSideP: ['Show the picture first', 'Mostrar la imagen primero'],
@@ -951,7 +976,7 @@ function doInstall() {
 }
 
 /* ---------- home ---------- */
-function vHome() { S = { q: '', render: rHome }; rHome(); }
+function vHome() { S = { home: true, q: '', render: rHome }; rHome(); }
 function rHome() {
   var N = CARDS.length, n = CARDS.filter(learned).length;
   app.innerHTML =
@@ -960,6 +985,8 @@ function rHome() {
       '<h1>' + t('appName') + '</h1><p class="lead">' + t('lead') + '</p>' +
       '<div class="overall"><div class="track"><i style="width:' + (100 * n / N) + '%"></i></div><span>' + n + ' / ' + N + ' ' + t('learned') + '</span></div>' +
       '<a class="btn-main" href="#mix">' + t('mix') + '</a>' +
+      '<a class="btn-2" href="#final">' + t('finalHome') + '</a>' +
+      (outbox().length ? '<p class="hint" id="pending">' + t('pending', outbox().length) + '</p>' : '') +
       '<p class="draft"><b>' + t('draft') + '</b>' + t('draftMsg') + '</p>' +
     '</div></header>' +
     '<main class="wrap home-list">' + instWrap() +
@@ -1044,12 +1071,23 @@ function fcHTML() {
 /* ---------- quiz ---------- */
 function qzStart(pool) {
   var pick = shuffle(byNeed(pool).slice(0, Math.min(10, pool.length)));
-  S.qz = { i: 0, score: 0, ans: null, missed: [], pool: pool, qs: pick.map(function (c) {
-    var types = c.x ? ['t2x', 'x2t'] : ['p2n', 'p2n', 'n2p', 'd2n'];
-    var others = shuffle(CARDS.filter(function (o) { return o.t === c.t && o.id !== c.id; })).slice(0, 3);
-    return { c: c, type: types[Math.floor(Math.random() * types.length)], opts: shuffle([c].concat(others)) };
-  }) };
+  S.qz = { i: 0, score: 0, ans: null, missed: [], pool: pool, qs: pick.map(mkQ) };
 }
+function mkQ(c) {
+  var types = c.x ? ['t2x', 'x2t'] : ['p2n', 'p2n', 'n2p', 'd2n'];
+  var others = shuffle(CARDS.filter(function (o) { return o.t === c.t && o.id !== c.id; })).slice(0, 3);
+  return { c: c, type: types[Math.floor(Math.random() * types.length)], opts: shuffle([c].concat(others)) };
+}
+function qParts(q) {
+  var c = q.c, prompt, body;
+  if (q.type === 'p2n') { prompt = t('qWhat'); body = '<div class="q-pic">' + pic(c, true) + '</div>'; }
+  else if (q.type === 'n2p') { prompt = t('qTap'); body = '<p class="q-text term">' + '<span class="lab">' + t('labName') + '</span>' + esc(L(c.n)) + '</p>'; }
+  else if (q.type === 'd2n') { prompt = t('qDoes'); body = '<p class="q-text">' + '<span class="lab">' + t('labDoes') + '</span>' + esc(L(c.d)) + '</p>'; }
+  else if (q.type === 't2x') { prompt = t('qMean'); body = '<p class="q-text term">' + '<span class="lab">' + t('labWord') + '</span>' + esc(L(c.n)) + '</p>'; }
+  else { prompt = t('qWord'); body = '<p class="q-text">' + '<span class="lab">' + t('labMeans') + '</span>' + esc(L(c.x)) + '</p>'; }
+  return { prompt: prompt, body: body };
+}
+function optInner(q, o) { return q.type === 'n2p' ? pic(o, true) : q.type === 't2x' ? '<span>' + esc(L(o.x)) + '</span>' : nameOpt(o); }
 function nameOpt(c) {
   var main = L(c.n), sub = (lang === 'es' && c.n[0] !== c.n[1] && main.indexOf('(') < 0) ? '<span class="sub">' + esc(c.n[0]) + '</span>' : '';
   return '<span>' + esc(main) + '</span>' + sub;
@@ -1064,15 +1102,10 @@ function qzHTML() {
       }).join('') : '<p>' + t('perfect') + '</p>') +
       '<button type="button" class="btn-main" data-act="qz-restart">' + t('again') + '</button><a class="btn-2" href="#">' + t('home') + '</a></div>';
   }
-  var q = z.qs[z.i], c = q.c, a = z.ans, prompt, body;
-  if (q.type === 'p2n') { prompt = t('qWhat'); body = '<div class="q-pic">' + pic(c, true) + '</div>'; }
-  else if (q.type === 'n2p') { prompt = t('qTap'); body = '<p class="q-text term">' + '<span class="lab">' + t('labName') + '</span>' + esc(L(c.n)) + '</p>'; }
-  else if (q.type === 'd2n') { prompt = t('qDoes'); body = '<p class="q-text">' + '<span class="lab">' + t('labDoes') + '</span>' + esc(L(c.d)) + '</p>'; }
-  else if (q.type === 't2x') { prompt = t('qMean'); body = '<p class="q-text term">' + '<span class="lab">' + t('labWord') + '</span>' + esc(L(c.n)) + '</p>'; }
-  else { prompt = t('qWord'); body = '<p class="q-text">' + '<span class="lab">' + t('labMeans') + '</span>' + esc(L(c.x)) + '</p>'; }
+  var q = z.qs[z.i], c = q.c, a = z.ans, qp = qParts(q), prompt = qp.prompt, body = qp.body;
   var opts = q.opts.map(function (o) {
     var cls = a ? (o.id === c.id ? ' right' : o.id === a ? ' wrong' : ' dim') : '';
-    var inner = q.type === 'n2p' ? pic(o, true) : q.type === 't2x' ? '<span>' + esc(L(o.x)) + '</span>' : nameOpt(o);
+    var inner = optInner(q, o);
     return '<button type="button" class="opt' + cls + '" data-act="qz-pick" data-id="' + o.id + '"' + (a ? ' disabled' : '') + (q.type === 'n2p' ? ' aria-label="' + (a ? esc(L(o.n)) : '?') + '"' : '') + '>' + inner + '</button>';
   }).join('');
   var ok = a === c.id;
@@ -1081,6 +1114,93 @@ function qzHTML() {
     (a ? '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="fb"><b>' + t(ok ? 'right' : 'wrong') + '</b>' + esc(L(c.n)) + (c.x ? ': ' + esc(L(c.x)) + '. ' : '. ') + esc(L(c.d)) + '</div>' +
       '<button type="button" class="btn-main" data-act="qz-next">' + (z.i === z.qs.length - 1 ? t('seeScore') : t('next')) + '</button><p class="hint center">' + t('swNext') + '</p>' : '') + '</div>';
 }
+/* ---------- final test: 40 mixed questions, result sent to ACE ---------- */
+var RESULTS_URL = 'https://script.google.com/macros/s/AKfycbyBOoi3uijA9_JGFVaI7M2GH4a-yMxyqc7eHJ6wLEmsukivZgLv2DhoLZLhQnMAGbvf/exec'; // where finished tests are sent; empty in the Claude page
+var FINAL_N = 40, FINAL_PASS = 0.8, OUTBOX = 'ace-basics-outbox', NAMEKEY = 'ace-basics-name';
+function outbox() { try { var a = JSON.parse(localStorage.getItem(OUTBOX) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function setOutbox(a) { try { localStorage.setItem(OUTBOX, JSON.stringify(a)); } catch (e) {} }
+var flushing = false, rejected = {};
+function sendChanged() { if (!D && (S.final || S.home)) S.render(); }
+// Results wait in the outbox until the Sheet confirms it wrote them, so a phone with no signal loses nothing.
+function flush() {
+  if (!RESULTS_URL || flushing) return;
+  var box = outbox(); if (!box.length) return;
+  var rec = box[0]; flushing = true;
+  function drop() { setOutbox(outbox().filter(function (x) { return x.id !== rec.id; })); }
+  fetch(RESULTS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(rec) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      flushing = false;
+      if (!j || !j.ok) rejected[rec.id] = 1; // the Sheet refused it; sending again would not help
+      drop(); sendChanged(); flush();
+    })
+    .catch(function () { flushing = false; sendChanged(); });
+}
+function finalPick() {
+  var per = TOPICS.map(function (tp) {
+    var cs = CARDS.filter(function (c) { return c.t === tp.id; }), exact = cs.length * FINAL_N / CARDS.length;
+    return { cs: cs, n: Math.floor(exact), frac: exact - Math.floor(exact) };
+  });
+  var left = Math.min(FINAL_N, CARDS.length) - per.reduce(function (a, x) { return a + x.n; }, 0);
+  per.slice().sort(function (a, b) { return b.frac - a.frac; }).slice(0, left).forEach(function (x) { x.n++; });
+  var out = []; per.forEach(function (x) { out = out.concat(shuffle(x.cs).slice(0, x.n)); });
+  return shuffle(out);
+}
+function vFinal() {
+  var nm = ''; try { nm = localStorage.getItem(NAMEKEY) || ''; } catch (e) {}
+  S = { final: { stage: 'intro', name: nm, err: false }, render: rFinal }; rFinal();
+}
+function fnStart() {
+  var el = document.getElementById('fname'), name = (el ? el.value : '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!/\S+\s+\S+/.test(name)) { S.final.name = name; S.final.err = true; S.render(); var e2 = document.getElementById('fname'); if (e2) e2.focus(); return; }
+  try { localStorage.setItem(NAMEKEY, name); } catch (e) {}
+  S.final = { stage: 'run', name: name, qs: finalPick().map(mkQ), i: 0, pick: null, answers: [], t0: Date.now() };
+  S.render(); window.scrollTo(0, 0);
+}
+function fnFinish() {
+  var f = S.final, score = 0, missed = [];
+  f.qs.forEach(function (q, i) { if (f.answers[i] === q.c.id) score++; else missed.push(q.c); });
+  f.stage = 'done'; f.score = score; f.missed = missed; f.pass = score / f.qs.length >= FINAL_PASS;
+  f.mins = Math.max(1, Math.round((Date.now() - f.t0) / 60000));
+  f.recId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (RESULTS_URL) {
+    var box = outbox();
+    box.push({ id: f.recId, name: f.name, score: score, total: f.qs.length, minutes: f.mins, lang: lang, missed: missed.map(function (c) { return c.n[0]; }).join('; ') });
+    setOutbox(box); flush();
+  }
+}
+function rFinal() {
+  var f = S.final, n = f.qs ? f.qs.length : Math.min(FINAL_N, CARDS.length), need = Math.ceil(n * FINAL_PASS), body;
+  if (f.stage === 'intro') {
+    body = '<p>' + t('finalLead', n, need) + '</p><p class="hint">' + t(RESULTS_URL ? 'finalRec' : 'notRec') + '</p>' +
+      '<label class="field" for="fname">' + t('finalName') + '<input id="fname" type="text" autocomplete="name" autocapitalize="words" maxlength="60" value="' + esc(f.name) + '"></label>' +
+      (f.err ? '<p class="err" role="alert">' + t('finalNameErr') + '</p>' : '') +
+      '<button type="button" class="btn-main" data-act="fn-start">' + t('finalStart') + '</button>';
+  } else if (f.stage === 'run') {
+    var q = f.qs[f.i], qp = qParts(q), last = f.i === n - 1;
+    body = '<div class="stack"' + (f.pick ? ' data-swipe="final"' : '') + '><p class="q-count">' + t('qOf', f.i + 1, n) + '</p>' +
+      '<div class="track flat"><i style="width:' + (100 * f.i / n) + '%"></i></div><h2 class="q-prompt">' + qp.prompt + '</h2>' + qp.body +
+      '<p class="pick">' + t(q.type === 'n2p' ? 'pickPic' : 'pick') + '</p><div class="opts' + (q.type === 'n2p' ? ' pics' : '') + '">' +
+      q.opts.map(function (o) {
+        return '<button type="button" class="opt' + (f.pick === o.id ? ' chosen' : '') + '" data-act="fn-pick" data-id="' + o.id + '" aria-pressed="' + (f.pick === o.id) + '"' + (q.type === 'n2p' ? ' aria-label="?"' : '') + '>' + optInner(q, o) + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn-main" data-act="fn-next"' + (f.pick ? '' : ' disabled') + '>' + t(last ? 'finalFinish' : 'next') + '</button>' +
+      '<p class="hint center">' + t('finalLeave') + '</p></div>';
+  } else {
+    var waiting = outbox().some(function (x) { return x.id === f.recId; });
+    var st = !RESULTS_URL ? 'notRec' : rejected[f.recId] ? 'rejected' : waiting ? (flushing ? 'sending' : 'queued') : 'sent';
+    body = '<div class="end"><p class="q-count">' + esc(f.name) + '</p><p class="verdict' + (f.pass ? ' ok' : '') + '">' + t(f.pass ? 'pass' : 'fail') + '</p>' +
+      '<p class="score">' + f.score + ' / ' + n + '</p><p>' + Math.round(100 * f.score / n) + '% · ' + t('timeTook', f.mins) + (f.pass ? '' : ' · ' + t('finalNeed', need, n)) + '</p>' +
+      '<p class="fb ' + (st === 'sent' ? 'ok' : st === 'rejected' ? 'no' : 'wait') + '" role="status" id="sendState" data-state="' + st + '">' + t(st) + '</p>' +
+      (f.missed.length ? '<h2 class="group">' + t('missed') + '</h2>' + f.missed.map(function (c, i) {
+        return '<button type="button" class="row" data-act="open" data-src="fmissed" data-i="' + i + '"><span class="thumb">' + pic(c, true) + '</span><span class="txt"><span class="ttl">' + esc(L(c.n)) + '</span><span class="meta">' + esc(L(c.x || c.d)) + '</span></span>' + IC.go + '</button>';
+      }).join('') : '<p>' + t('perfect') + '</p>') +
+      '<button type="button" class="btn-main" data-act="fn-retake">' + t('retake') + '</button><a class="btn-2" href="#">' + t('home') + '</a></div>';
+  }
+  app.innerHTML = '<div class="bar"><div class="wrap"><a class="back" href="#">' + IC.back + t('topics') + '</a>' + langSw() + '</div></div>' +
+    '<main class="wrap topic"><h1>' + t('finalTitle') + '</h1><section id="mode">' + body + '</section></main>';
+}
+
 function vMix() { S = { mix: true, render: rMix }; qzStart(CARDS); rMix(); }
 function rMix() {
   app.innerHTML = '<div class="bar"><div class="wrap"><a class="back" href="#">' + IC.back + t('topics') + '</a>' + langSw() + '</div></div>' +
@@ -1158,7 +1278,7 @@ function act(a, el) {
       if (S.resetArmed) { prog = {}; save(); S.resetArmed = false; } else S.resetArmed = true;
       S.render(); break;
     case 'open':
-      var src = el.getAttribute('data-src'), list = src === 'found' ? S.found : src === 'missed' ? z.missed : S.cards;
+      var src = el.getAttribute('data-src'), list = src === 'found' ? S.found : src === 'missed' ? z.missed : src === 'fmissed' ? S.final.missed : S.cards;
       openSheet(list, +el.getAttribute('data-i')); break;
     case 'sh-close': closeSheet(); break;
     case 'sh-prev': D.i = (D.i - 1 + D.list.length) % D.list.length; rSheet(); sheet.scrollTop = 0; break;
@@ -1177,6 +1297,14 @@ function act(a, el) {
       S.render(); var fb = document.getElementById('fb'); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: 'nearest' }); break;
     case 'qz-next': z.i++; z.ans = null; S.render(); window.scrollTo(0, 0); break;
     case 'qz-restart': qzStart(z.pool); S.render(); window.scrollTo(0, 0); break;
+    case 'fn-start': fnStart(); break;
+    case 'fn-pick': S.final.pick = id; S.render(); break;
+    case 'fn-next':
+      var ff = S.final; if (!ff || ff.stage !== 'run' || !ff.pick) break;
+      ff.answers[ff.i] = ff.pick; ff.pick = null;
+      if (ff.i === ff.qs.length - 1) fnFinish(); else ff.i++;
+      S.render(); window.scrollTo(0, 0); break;
+    case 'fn-retake': vFinal(); window.scrollTo(0, 0); break;
     case 'mt-l': m.selL = m.selL === id ? null : id; mtCheck(); break;
     case 'mt-r': m.selR = m.selR === id ? null : id; mtCheck(); break;
     case 'mt-next': m.r++; mtRound(); S.render(); break;
@@ -1204,7 +1332,7 @@ document.addEventListener('pointermove', function (e) {
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
     sw.on = true; sw.el.classList.add('dragging'); try { sw.el.setPointerCapture(sw.id); } catch (x) {}
   }
-  if (sw.kind === 'quiz' && dx > 0) dx = dx * 0.15;
+  if ((sw.kind === 'quiz' || sw.kind === 'final') && dx > 0) dx = dx * 0.15;
   sw.dx = dx;
   if (sw.kind === 'flash') { sw.el.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 22) + 'deg)'; swLabels(sw.el, dx); }
   else sw.el.style.transform = 'translateX(' + dx + 'px)';
@@ -1223,6 +1351,7 @@ function swEnd(cancel) {
     if (s.kind === 'flash') { if (S.fc && S.fc.queue.length) { act(dir > 0 ? 'fc-know' : 'fc-again', document.body); var nf = document.querySelector('.flash'); if (nf) nf.classList.add('pop'); } }
     else if (s.kind === 'sheet') { if (D) { act(dir < 0 ? 'sh-next' : 'sh-prev', document.body); var ns = sheet.querySelector('.sheet-in'); if (ns) ns.classList.add(dir < 0 ? 'from-r' : 'from-l'); } }
     else if (s.kind === 'quiz') { if (S.qz && S.qz.ans) act('qz-next', document.body); }
+    else if (s.kind === 'final') { act('fn-next', document.body); }
   }
   if (calm) return done();
   el.style.transition = 'transform .16s ease-in, opacity .16s';
@@ -1242,6 +1371,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && D) { closeSheet(); return; }
+  if (e.key === 'Enter' && e.target.id === 'fname') { e.preventDefault(); fnStart(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); act(e.target.getAttribute('data-act'), e.target); }
 });
 document.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value; rResults(); } });
@@ -1252,13 +1382,17 @@ function route() {
   var h = (location.hash || '').slice(1);
   window.scrollTo(0, 0);
   if (h === 'mix') return vMix();
+  if (h === 'final') return vFinal();
   var parts = h.split('-'), tp = TOPICS.filter(function (x) { return x.id === parts[0]; })[0];
   if (!tp) return vHome();
   vTopic(tp, ['cards', 'quiz', 'match'].indexOf(parts[1]) >= 0 ? parts[1] : 'learn');
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('online', flush);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) flush(); });
 document.documentElement.lang = lang;
 route();
+flush();
 if (WEBAPP && 'serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 })();
 </script>

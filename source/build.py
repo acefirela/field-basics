@@ -5,12 +5,22 @@
                                                    service worker; icons are copied from icons/)
 """
 import hashlib
+import os
 import json
 import pathlib
 import shutil
 import sys
 
 root = pathlib.Path(__file__).resolve().parent
+
+# The Google Apps Script web app that writes each finished final test into the results Sheet.
+# Only the installable build sends results; the Claude page cannot reach other sites.
+# It lives in the "ACE Field Basics - Test Results" Sheet owned by support@acefirela.com
+# (Extensions > Apps Script); its code is kept in apps-script/Code.gs.
+RESULTS_URL = os.environ.get(
+    "RESULTS_URL",
+    "https://script.google.com/macros/s/AKfycbyBOoi3uijA9_JGFVaI7M2GH4a-yMxyqc7eHJ6wLEmsukivZgLv2DhoLZLhQnMAGbvf/exec",
+)
 src = root / "src"
 
 WEBHEAD = """<meta name="robots" content="noindex,nofollow">
@@ -95,6 +105,7 @@ Published with GitHub Pages at https://acefirela.github.io/field-basics/
 
 - `index.html`, `sw.js`, `manifest.webmanifest`, `icons/`: the app. These are generated.
 - `source/`: what the app is built from. `cards.js` holds the topics and card text, `pics.js` the drawings, `index.src.html` the page. `python3 source/build.py web .` rebuilds the app into this folder.
+- `source/apps-script/Code.gs`: the Google Apps Script behind the final test. It lives in the results Sheet (\"ACE Field Basics - Test Results\") and adds one row per finished test. The copy here is for reference; changing it means pasting it into the Sheet's script editor and deploying a new version.
 - `photos/` (optional): real photos that replace drawings. Add the card id and file path to `PHOTOS` in `source/src/index.src.html`, then rebuild.
 
 The content is a draft until the lead tester has reviewed it.
@@ -107,7 +118,8 @@ def page(webapp: bool) -> str:
     html = html.replace("/*CARDS*/", (src / "cards.js").read_text(encoding="utf-8"))
     html = html.replace("<!--WEBHEAD-->\n", WEBHEAD + "\n" if webapp else "")
     html = html.replace("/*WEBAPP*/false", "true" if webapp else "false")
-    assert "/*PICS*/" not in html and "<!--WEBHEAD-->" not in html
+    html = html.replace("/*RESULTS_URL*/", RESULTS_URL if webapp else "")
+    assert "/*PICS*/" not in html and "<!--WEBHEAD-->" not in html and "/*RESULTS_URL*/" not in html
     return html
 
 
