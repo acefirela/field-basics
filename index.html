@@ -160,8 +160,11 @@ svg { display: block; }
 .q-count { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--red-text); font-variant-numeric: tabular-nums; }
 .q-prompt { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.1; }
 .q-pic { max-width: 340px; width: 100%; align-self: center; }
-.q-text { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 18px; line-height: 1.4; }
-.q-text.term { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1.1; text-align: center; }
+.q-text { background: var(--ink); color: var(--bg); border-radius: 12px; padding: 14px 16px 16px; font-size: 21px; font-weight: 600; line-height: 1.35; display: flex; flex-direction: column; gap: 6px; }
+.q-text .lab { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; opacity: .72; line-height: 1.2; }
+.pick { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.q-text.term { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.1; }
+.q-text.term .lab { font-size: 15px; }
 .opts { display: grid; gap: 8px; }
 .opts.pics { grid-template-columns: 1fr 1fr; }
 .opt { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 8px 14px; text-align: left; font-weight: 600; font-size: 17px; line-height: 1.3; }
@@ -797,6 +800,8 @@ var T = {
   fcHint: ['Tap to flip. Swipe right if you know it, left if you do not.', 'Toca para voltear. Desliza a la derecha si te la sabes, a la izquierda si no.'],
   soundOn: ['Reading answers aloud. Tap to turn off.', 'Leyendo las respuestas en voz alta. Toca para apagar.'], soundOff: ['Sound is off. Tap to read answers aloud.', 'Sonido apagado. Toca para leer las respuestas en voz alta.'],
   hearHint: ['Reads the name and what it does.', 'Lee el nombre y qué hace.'],
+  labDoes: ['What it does', 'Qué hace'], labMeans: ['Meaning', 'Significado'], labName: ['Name', 'Nombre'], labWord: ['Word', 'Palabra'],
+  pick: ['Choose the answer', 'Elige la respuesta'], pickPic: ['Choose the picture', 'Elige la imagen'],
   swCards: ['Swipe left or right to change cards', 'Desliza a los lados para cambiar de tarjeta'], swNext: ['or swipe left', 'o desliza a la izquierda'],
   fcAgain: ['Still learning', 'Todavía no'], fcKnow: ['I know it', 'Ya me la sé'],
   fcSideN: ['Show the name first', 'Mostrar el nombre primero'], fcSideP: ['Show the picture first', 'Mostrar la imagen primero'],
@@ -1061,10 +1066,10 @@ function qzHTML() {
   }
   var q = z.qs[z.i], c = q.c, a = z.ans, prompt, body;
   if (q.type === 'p2n') { prompt = t('qWhat'); body = '<div class="q-pic">' + pic(c, true) + '</div>'; }
-  else if (q.type === 'n2p') { prompt = t('qTap'); body = '<p class="q-text term">' + esc(L(c.n)) + '</p>'; }
-  else if (q.type === 'd2n') { prompt = t('qDoes'); body = '<p class="q-text">' + esc(L(c.d)) + '</p>'; }
-  else if (q.type === 't2x') { prompt = t('qMean'); body = '<p class="q-text term">' + esc(L(c.n)) + '</p>'; }
-  else { prompt = t('qWord'); body = '<p class="q-text">' + esc(L(c.x)) + '</p>'; }
+  else if (q.type === 'n2p') { prompt = t('qTap'); body = '<p class="q-text term">' + '<span class="lab">' + t('labName') + '</span>' + esc(L(c.n)) + '</p>'; }
+  else if (q.type === 'd2n') { prompt = t('qDoes'); body = '<p class="q-text">' + '<span class="lab">' + t('labDoes') + '</span>' + esc(L(c.d)) + '</p>'; }
+  else if (q.type === 't2x') { prompt = t('qMean'); body = '<p class="q-text term">' + '<span class="lab">' + t('labWord') + '</span>' + esc(L(c.n)) + '</p>'; }
+  else { prompt = t('qWord'); body = '<p class="q-text">' + '<span class="lab">' + t('labMeans') + '</span>' + esc(L(c.x)) + '</p>'; }
   var opts = q.opts.map(function (o) {
     var cls = a ? (o.id === c.id ? ' right' : o.id === a ? ' wrong' : ' dim') : '';
     var inner = q.type === 'n2p' ? pic(o, true) : q.type === 't2x' ? '<span>' + esc(L(o.x)) + '</span>' : nameOpt(o);
@@ -1072,7 +1077,7 @@ function qzHTML() {
   }).join('');
   var ok = a === c.id;
   return '<div class="stack"' + (a ? ' data-swipe="quiz"' : '') + '><p class="q-count">' + t('qOf', z.i + 1, z.qs.length) + '</p><h2 class="q-prompt">' + prompt + '</h2>' + body +
-    '<div class="opts' + (q.type === 'n2p' ? ' pics' : '') + '">' + opts + '</div>' +
+    '<p class="pick">' + t(q.type === 'n2p' ? 'pickPic' : 'pick') + '</p><div class="opts' + (q.type === 'n2p' ? ' pics' : '') + '">' + opts + '</div>' +
     (a ? '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="fb"><b>' + t(ok ? 'right' : 'wrong') + '</b>' + esc(L(c.n)) + (c.x ? ': ' + esc(L(c.x)) + '. ' : '. ') + esc(L(c.d)) + '</div>' +
       '<button type="button" class="btn-main" data-act="qz-next">' + (z.i === z.qs.length - 1 ? t('seeScore') : t('next')) + '</button><p class="hint center">' + t('swNext') + '</p>' : '') + '</div>';
 }
