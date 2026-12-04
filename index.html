@@ -823,6 +823,10 @@ var T = {
   finalLead: ['{a} questions from every topic. You need {b} right (80%) to pass. The answers are shown at the end.', '{a} preguntas de todos los temas. Necesitas {b} correctas (80%) para aprobar. Las respuestas se muestran al final.'],
   finalRec: ['Your name, score, date and time are sent to ACE Fire LA.', 'Tu nombre, resultado, fecha y hora se envían a ACE Fire LA.'],
   finalName: ['First and last name', 'Nombre y apellido'], finalNameErr: ['Type your first and last name.', 'Escribe tu nombre y apellido.'],
+  codeLbl: ['Access code (from your text message)', 'Código de acceso (de tu mensaje de texto)'],
+  codeErr: ['That code is not valid. Check your text message.', 'Ese código no es válido. Revisa tu mensaje de texto.'],
+  codeExp: ['That code has expired. Call the office: (818) 739-9849.', 'Ese código ya venció. Llama a la oficina: (818) 739-9849.'],
+  codeUsed: ['That code was already used for this test.', 'Ese código ya se usó para este examen.'],
   finalStart: ['Start the test', 'Empezar el examen'], finalFinish: ['Finish the test', 'Terminar el examen'],
   finalLeave: ['Leaving this screen ends the test without a score.', 'Si sales de esta pantalla, el examen termina sin resultado.'],
   pass: ['Passed', 'Aprobado'], fail: ['Not passed yet', 'Todavía no aprobado'],
@@ -1128,6 +1132,21 @@ function qzHTML() {
 /* ---------- final test: 40 mixed questions, result sent to ACE ---------- */
 var RESULTS_URL = 'https://script.google.com/macros/s/AKfycbyBOoi3uijA9_JGFVaI7M2GH4a-yMxyqc7eHJ6wLEmsukivZgLv2DhoLZLhQnMAGbvf/exec'; // where finished tests are sent; empty in the Claude page
 var TESTS = { prelim: { n: 25 }, final: { n: 40 } }; // both are recorded; same 80% pass mark
+// Access codes for the preliminary test (Carlos 12/4/2026). Only SHA-256 hashes are kept here.
+// exp = last day the code works (Los Angeles time); '' = no expiry. One test per code on each phone.
+var CODES = {
+  'acee6333908608c95106e4b0d41b342167fdaa19b4e19144887c57a4bd1900d7': { exp: '2026-12-18', once: true },
+  '4cd63445aad15363f2beaee7563f05d296f9855b640f2fa306d44a9dad71590d': { exp: '2026-12-18', once: true },
+  'e194dc65eafafb465652fcb96ba6b586c24c071c8a2bd667bb0dae692570f3f3': { exp: '', once: false }
+};
+var USEDKEY = 'ace-basics-used-codes';
+function usedCodes() { try { var a = JSON.parse(localStorage.getItem(USEDKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function sha256hex(txt) {
+  if (!window.crypto || !crypto.subtle) return Promise.resolve('');
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)).then(function (b) {
+    return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  });
+}
 var FINAL_PASS = 0.8, OUTBOX = 'ace-basics-outbox', NAMEKEY = 'ace-basics-name';
 function outbox() { try { var a = JSON.parse(localStorage.getItem(OUTBOX) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function setOutbox(a) { try { localStorage.setItem(OUTBOX, JSON.stringify(a)); } catch (e) {} }
@@ -1164,10 +1183,23 @@ function vFinal(kind) {
 }
 function fnStart() {
   var el = document.getElementById('fname'), name = (el ? el.value : '').replace(/\s+/g, ' ').trim().slice(0, 60);
-  if (!/\S+\s+\S+/.test(name)) { S.final.name = name; S.final.err = true; S.render(); var e2 = document.getElementById('fname'); if (e2) e2.focus(); return; }
+  var ce = document.getElementById('fcode'), code = (ce ? ce.value : '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^ACE/, 'ACE-');
+  S.final.code = ce ? ce.value : '';
+  if (!/\S+\s+\S+/.test(name)) { S.final.name = name; S.final.err = true; S.final.cerr = ''; S.render(); var e2 = document.getElementById('fname'); if (e2) e2.focus(); return; }
+  S.final.name = name; S.final.err = false;
+  if (S.final.kind !== 'prelim') return fnGo(name, '');
+  sha256hex(code).then(function (h) {
+    var c = CODES[h], bad = !c ? 'codeErr' : '';
+    if (!bad && c.exp && Date.now() > new Date(c.exp + 'T23:59:59-08:00').getTime()) bad = 'codeExp';
+    if (!bad && c.once && usedCodes().indexOf(h) >= 0) bad = 'codeUsed';
+    if (bad) { S.final.cerr = bad; S.render(); var e3 = document.getElementById('fcode'); if (e3) e3.focus(); return; }
+    fnGo(name, code, c.once ? h : '');
+  });
+}
+function fnGo(name, code, hash) {
   try { localStorage.setItem(NAMEKEY, name); } catch (e) {}
   var kind = S.final.kind;
-  S.final = { kind: kind, stage: 'run', name: name, qs: finalPick(TESTS[kind].n).map(mkQ), i: 0, pick: null, answers: [], t0: Date.now() };
+  S.final = { kind: kind, stage: 'run', name: name, code: code, hash: hash || '', qs: finalPick(TESTS[kind].n).map(mkQ), i: 0, pick: null, answers: [], t0: Date.now() };
   S.render(); window.scrollTo(0, 0);
 }
 function fnFinish() {
@@ -1176,9 +1208,10 @@ function fnFinish() {
   f.stage = 'done'; f.score = score; f.missed = missed; f.pass = score / f.qs.length >= FINAL_PASS;
   f.mins = Math.max(1, Math.round((Date.now() - f.t0) / 60000));
   f.recId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (f.hash) { var u = usedCodes(); if (u.indexOf(f.hash) < 0) u.push(f.hash); try { localStorage.setItem(USEDKEY, JSON.stringify(u)); } catch (e) {} }
   if (RESULTS_URL) {
     var box = outbox();
-    box.push({ id: f.recId, test: f.kind, name: f.name, score: score, total: f.qs.length, minutes: f.mins, lang: lang, missed: missed.map(function (c) { return c.n[0]; }).join('; ') });
+    box.push({ id: f.recId, test: f.kind, name: f.code ? f.name + ' [' + f.code + ']' : f.name, score: score, total: f.qs.length, minutes: f.mins, lang: lang, missed: missed.map(function (c) { return c.n[0]; }).join('; ') });
     setOutbox(box); flush();
   }
 }
@@ -1188,6 +1221,8 @@ function rFinal() {
     body = '<p class="q-count">' + t(f.kind === 'prelim' ? 'prelimWhen' : 'finalWhen') + '</p><p>' + t('finalLead', n, need) + '</p><p class="hint">' + t(RESULTS_URL ? 'finalRec' : 'notRec') + '</p>' +
       '<label class="field" for="fname">' + t('finalName') + '<input id="fname" type="text" autocomplete="name" autocapitalize="words" maxlength="60" value="' + esc(f.name) + '"></label>' +
       (f.err ? '<p class="err" role="alert">' + t('finalNameErr') + '</p>' : '') +
+      (f.kind === 'prelim' ? '<label class="field" for="fcode">' + t('codeLbl') + '<input id="fcode" type="text" autocomplete="off" autocapitalize="characters" maxlength="12" value="' + esc(f.code || '') + '"></label>' +
+        (f.cerr ? '<p class="err" role="alert">' + t(f.cerr) + '</p>' : '') : '') +
       '<button type="button" class="btn-main" data-act="fn-start">' + t('finalStart') + '</button>';
   } else if (f.stage === 'run') {
     var q = f.qs[f.i], qp = qParts(q), last = f.i === n - 1;
